@@ -1,0 +1,9 @@
+id,name,category,price,stock
+P101,Paracetamol 500mg,Analgesic,15.50,240
+P102,Amoxicillin 250mg,Antibiotic,45.00,120
+P103,Cetirizine 10mg,Antihistamine,12.00,310
+P104,Atorvastatin 20mg,Cardiology,68.75,85
+P105,Omeprazole 20mg,Gastro,28.40,160
+P106,Metformin 500mg,Endocrinology,34.00,195
+P107,Azithromycin 500mg,Antibiotic,89.50,60
+P108,Vitamin D3 60K,Supplement,115.00,90
