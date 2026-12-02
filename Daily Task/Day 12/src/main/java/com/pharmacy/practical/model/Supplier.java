@@ -1,8 +1,5 @@
 package com.pharmacy.practical.model;
 
-/**
- * Represents a pharmaceutical supplier for stock purchase intake.
- */
 public class Supplier extends BaseEntity {
 
     private static int counter = 0;
@@ -77,4 +74,3 @@ public class Supplier extends BaseEntity {
                 getId(), companyName, contactPerson, phone);
     }
 }
-

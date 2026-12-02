@@ -3,9 +3,6 @@ package com.pharmacy.practical.model;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Represents one billed line item on a customer POS Invoice with FEFO batch traceability.
- */
 public final class InvoiceLineItem {
 
     private final String medicineId;
@@ -55,4 +52,3 @@ public final class InvoiceLineItem {
                 medicineId, medicineName, quantity, unitPrice, lineSubtotal, batchAllocations);
     }
 }
-

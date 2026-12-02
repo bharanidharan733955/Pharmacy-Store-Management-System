@@ -2,9 +2,6 @@ package com.toolkit.generic;
 
 import java.util.Objects;
 
-/**
- * Upper-bounded generic container restricted to Number subclasses.
- */
 public class Box<T extends Number> {
 
     private T value;

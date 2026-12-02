@@ -67,13 +67,11 @@ class BankAccountServiceTest {
         BankAccount acc1 = service.createAccount("Sender", 500.00);
         BankAccount acc2 = service.createAccount("Receiver", 1000.00);
 
-        // Same account transfer
-        assertThrows(IllegalArgumentException.class, () -> 
+        assertThrows(IllegalArgumentException.class, () ->
             service.transfer(acc1.getAccountNumber(), acc1.getAccountNumber(), 100.00)
         );
 
-        // Transfer amount exceeds balance
-        assertThrows(InsufficientBalanceException.class, () -> 
+        assertThrows(InsufficientBalanceException.class, () ->
             service.transfer(acc1.getAccountNumber(), acc2.getAccountNumber(), 1000.00)
         );
     }

@@ -9,9 +9,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Standalone reflection runner for Day 10 Memory Lab tests.
- */
 public class TestRunner {
 
     public static void main(String[] args) {

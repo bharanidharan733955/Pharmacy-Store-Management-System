@@ -43,7 +43,6 @@ public class OrderProcessorTest {
         assertEquals(OrderStatus.CONFIRMED, result.getStatus());
         assertEquals(45, inventoryService.getMedicine("MED-101").get().getStockQuantity());
 
-        // Verify finally audit block executed
         assertEquals(1, auditService.getAuditRecords().size());
         var record = auditService.getAuditRecords().get(0);
         assertEquals("ORD-TEST-01", record.getOrderId());
@@ -66,10 +65,8 @@ public class OrderProcessorTest {
         assertEquals(-3, thrown.getInvalidQuantity());
         assertEquals(OrderStatus.REJECTED, order.getStatus());
 
-        // Stock should remain unchanged
         assertEquals(50, inventoryService.getMedicine("MED-101").get().getStockQuantity());
 
-        // Verify finally block recorded audit
         assertEquals(1, auditService.getAuditRecords().size());
         var record = auditService.getAuditRecords().get(0);
         assertEquals("ORD-TEST-02", record.getOrderId());
@@ -81,7 +78,7 @@ public class OrderProcessorTest {
     @DisplayName("3. Checked Exception: InsufficientStockException thrown when requesting excess stock")
     void testInsufficientStockThrowsCheckedException() {
         Order order = new Order("ORD-TEST-03", "Hospital Clinic");
-        // MED-102 has only 20 units; requesting 35
+
         order.addItem(new OrderItem("MED-102", "Amoxicillin 250mg", 35, 15.0));
 
         InsufficientStockException thrown = assertThrows(
@@ -96,7 +93,6 @@ public class OrderProcessorTest {
         assertEquals("MED-102", thrown.getMedicineId());
         assertEquals(OrderStatus.FAILED, order.getStatus());
 
-        // Verify finally block recorded audit
         assertEquals(1, auditService.getAuditRecords().size());
         var record = auditService.getAuditRecords().get(0);
         assertEquals("ORD-TEST-03", record.getOrderId());
@@ -115,13 +111,11 @@ public class OrderProcessorTest {
                 () -> processor.processOrder(order)
         );
 
-        // Verify cause chaining
         Throwable cause = thrown.getCause();
         assertNotNull(cause, "Root cause must be chained");
         assertInstanceOf(InventorySyncException.class, cause);
         assertTrue(cause.getMessage().contains("Database connection timed out"));
 
-        // Verify AuditService accurately extracts root cause from chain
         assertEquals(1, auditService.getAuditRecords().size());
         var record = auditService.getAuditRecords().get(0);
         assertEquals("ORD-TEST-04", record.getOrderId());
@@ -160,7 +154,6 @@ public class OrderProcessorTest {
         }
         assertTrue(caughtOrder2InMultiCatch);
 
-        // Verify finally audit recorded both
         assertEquals(2, auditService.getAuditRecords().size());
     }
 
@@ -177,7 +170,7 @@ public class OrderProcessorTest {
 
         try {
             Order o2 = new Order("ORD-B", "Client");
-            o2.addItem(new OrderItem("MED-101", "Paracetamol", 9999, 5.0)); // > 1000 prescription limit
+            o2.addItem(new OrderItem("MED-101", "Paracetamol", 9999, 5.0));
             processor.processOrder(o2);
         } catch (Exception ignored) {}
 

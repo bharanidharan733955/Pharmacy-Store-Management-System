@@ -2,10 +2,6 @@ package com.toolkit.io;
 
 import java.util.List;
 
-/**
- * Custom AutoCloseable resource demonstrating LIFO (reverse declaration) close order
- * inside Java try-with-resources blocks and suppressed exception behavior.
- */
 public class ManagedResource implements AutoCloseable {
 
     private final String name;

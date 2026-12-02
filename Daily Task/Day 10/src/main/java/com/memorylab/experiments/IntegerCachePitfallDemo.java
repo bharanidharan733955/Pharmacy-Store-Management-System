@@ -3,9 +3,6 @@ package com.memorylab.experiments;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Demonstrates the IntegerCache [-128, 127] == identity pitfall vs .equals().
- */
 public final class IntegerCachePitfallDemo {
 
     public record CaseResult(int value, boolean withinCacheRange, boolean refEquals,

@@ -8,11 +8,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Day 11 Console Runner:
- * Part A: Vague Prompt vs Specific Prompt Student POJO comparison.
- * Part B: Live verification of 6 StudentService review issues (before vs after fix).
- */
 public class ReviewDrillApp {
 
     public static void main(String[] args) {
@@ -85,7 +80,6 @@ public class ReviewDrillApp {
         var s2 = new com.drill.specific.Student(102, "Diya Nair", "diya@edu.in", 4.5);
         var s3 = new com.drill.specific.Student(103, "Rohan Verma", "rohan@edu.in", 8.9);
 
-        // Issue 1: Duplicate ID overwrite
         flawed.addStudent(s1);
         flawed.addStudent(new com.drill.specific.Student(101, "Impostor", "imp@edu.in", 5.0));
         fixed.addStudent(s1);
@@ -99,7 +93,6 @@ public class ReviewDrillApp {
         System.out.println("  Issue #1 (Duplicate ID): Flawed list size=" + flawed.getAllStudents().size()
                 + " | Fixed=" + fix1Status);
 
-        // Issue 2: NPE on missing ID
         String flawed2;
         try {
             flawed2 = flawed.getUpperNameById(999);
@@ -109,7 +102,6 @@ public class ReviewDrillApp {
         String fixed2 = fixed.getUpperNameById(999).orElse("Optional.empty (safe)");
         System.out.println("  Issue #2 (Missing ID NPE): Flawed=" + flawed2 + " | Fixed=" + fixed2);
 
-        // Issue 3: ConcurrentModificationException during removal
         var s4 = new com.drill.specific.Student(104, "Sneha Iyer", "sneha@edu.in", 7.8);
         flawed.addStudent(s2);
         flawed.addStudent(s3);
@@ -127,7 +119,6 @@ public class ReviewDrillApp {
         System.out.println("  Issue #3 (Unsafe remove): Flawed=" + flawed3
                 + " | Fixed removed=" + removedCount + " safely via Iterator.remove()");
 
-        // Issue 4: Mutable list exposure
         flawed.getAllStudents().clear();
         String fixed4;
         try {
@@ -139,7 +130,6 @@ public class ReviewDrillApp {
         System.out.println("  Issue #4 (Mutable state): Flawed cleared to size=" + flawed.getAllStudents().size()
                 + " | Fixed=" + fixed4);
 
-        // Issue 5: Empty average NaN & Top-K out-of-bounds
         FlawedStudentService emptyFlawed = new FlawedStudentService();
         StudentService emptyFixed = new StudentService();
         String flawed5TopK;
@@ -154,7 +144,6 @@ public class ReviewDrillApp {
                 + " | Fixed avg=" + emptyFixed.calculateAverageGpa()
                 + ", top5(on 2 items)=" + fixed.getTopPerformers(5).stream().map(com.drill.specific.Student::getId).toList());
 
-        // Issue 6: Case-sensitive & null search
         String flawed6Null;
         try {
             flawed.addStudent(s3);

@@ -41,7 +41,7 @@ class CardPaymentTest {
     @Test
     @DisplayName("Overloaded pay with invalid PIN should fail")
     void testOverloadedPayInvalidPin() {
-        assertFalse(cardPayment.pay(2000.00, 12)); // Invalid 2 digit pin
+        assertFalse(cardPayment.pay(2000.00, 12));
         assertEquals(PaymentStatus.FAILED, cardPayment.getStatus());
     }
 
@@ -51,17 +51,14 @@ class CardPaymentTest {
         cardPayment.processPayment();
         assertTrue(cardPayment.isEligibleForRefund());
 
-        // Partial refund
         assertTrue(cardPayment.processRefund(1000.00));
         assertEquals(PaymentStatus.PARTIALLY_REFUNDED, cardPayment.getStatus());
         assertEquals(1000.00, cardPayment.getMaxRefundableAmount());
 
-        // Full refund remaining
         assertTrue(cardPayment.processRefund(1000.00));
         assertEquals(PaymentStatus.REFUNDED, cardPayment.getStatus());
         assertEquals(0.00, cardPayment.getMaxRefundableAmount());
 
-        // Exceeding refund should fail
         assertFalse(cardPayment.processRefund(100.00));
     }
 }

@@ -3,10 +3,6 @@ package com.pharmacy.practical.model;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-/**
- * Represents a stock batch for a medicine supplied by a vendor.
- * Implements Comparable<Batch> for natural FEFO (First Expiry, First Out) ordering.
- */
 public class Batch extends BaseEntity implements Comparable<Batch> {
 
     private static int counter = 0;
@@ -121,9 +117,6 @@ public class Batch extends BaseEntity implements Comparable<Batch> {
         return "ACTIVE";
     }
 
-    /**
-     * Natural FEFO order: earliest expiry date first; ties broken by batch number ascending.
-     */
     @Override
     public int compareTo(Batch other) {
         int dateCmp = this.expiryDate.compareTo(other.expiryDate);
@@ -140,4 +133,3 @@ public class Batch extends BaseEntity implements Comparable<Batch> {
                 purchaseUnitCost, getStatusLabel(LocalDate.now()));
     }
 }
-

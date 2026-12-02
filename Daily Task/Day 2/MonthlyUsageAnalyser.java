@@ -1,19 +1,16 @@
 public class MonthlyUsageAnalyser {
 
-    // Constants for usage slabs
     public static final int HIGH_USAGE_SLAB = 800;
     public static final int MEDIUM_USAGE_SLAB = 500;
 
     public static void main(String[] args) {
 
-        // 1-D Array: 12 Months of Medicine Sales / Usage Data (Units)
         int[] monthlyUsage = {450, 620, 890, 310, 750, 920, 580, 640, 710, 830, 490, 960};
         String[] months = {
-            "Jan", "Feb", "Mar", "Apr", "May", "Jun", 
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun",
             "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
         };
 
-        // Long accumulator to prevent integer overflow
         long totalUsage = 0;
         int maxUsage = monthlyUsage[0];
         int minUsage = monthlyUsage[0];
@@ -21,7 +18,7 @@ public class MonthlyUsageAnalyser {
         String minMonth = months[0];
 
         for (int i = 0; i < monthlyUsage.length; i++) {
-            totalUsage += monthlyUsage[i]; // Widening conversion / overflow protection
+            totalUsage += monthlyUsage[i];
 
             if (monthlyUsage[i] > maxUsage) {
                 maxUsage = monthlyUsage[i];
@@ -34,10 +31,8 @@ public class MonthlyUsageAnalyser {
             }
         }
 
-        // Type casting for accurate average calculation
         double averageUsage = (double) totalUsage / monthlyUsage.length;
 
-        // Char grade via nested ternary operators
         char usageGrade = (averageUsage >= HIGH_USAGE_SLAB) ? 'A' :
                           (averageUsage >= MEDIUM_USAGE_SLAB) ? 'B' : 'C';
 
@@ -48,11 +43,10 @@ public class MonthlyUsageAnalyser {
         System.out.println("Lowest Usage Month     : " + minMonth + " (" + minUsage + " units)");
         System.out.println("Annual Performance Grade: " + usageGrade);
 
-        // 2-D Array: Usage across 3 Pharmacy Branches / Houses over 12 Months
         int[][] branchUsage = {
-            {450, 620, 890, 310, 750, 920, 580, 640, 710, 830, 490, 960}, // Branch 1 (Central)
-            {300, 410, 550, 280, 600, 710, 490, 520, 610, 680, 420, 790}, // Branch 2 (North)
-            {520, 700, 950, 400, 810, 990, 630, 710, 790, 890, 560, 1020} // Branch 3 (South)
+            {450, 620, 890, 310, 750, 920, 580, 640, 710, 830, 490, 960},
+            {300, 410, 550, 280, 600, 710, 490, 520, 610, 680, 420, 790},
+            {520, 700, 950, 400, 810, 990, 630, 710, 790, 890, 560, 1020}
         };
 
         String[] branchNames = {"Central Branch", "North Branch", "South Branch"};

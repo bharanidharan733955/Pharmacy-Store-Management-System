@@ -1,8 +1,5 @@
 package com.pharmacy.practical.exception;
 
-/**
- * Base checked exception for recoverable pharmacy business-rule violations.
- */
 public class PharmacyBusinessException extends Exception {
 
     private final String errorCode;
@@ -16,4 +13,3 @@ public class PharmacyBusinessException extends Exception {
         return errorCode;
     }
 }
-

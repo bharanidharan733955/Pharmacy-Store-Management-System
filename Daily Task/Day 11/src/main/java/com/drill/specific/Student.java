@@ -5,13 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/**
- * Generated from SPECIFIC prompt:
- * "Create an encapsulated Java 21 Student POJO in com.drill.specific with final id,
- *  name, email, gpa (0.0-10.0), and courses; validate all inputs in constructor/setters;
- *  defensively copy courses; implement Comparable<Student> by id, equals/hashCode by id,
- *  and formatted toString()."
- */
 public class Student implements Comparable<Student> {
 
     private static final Pattern EMAIL_PATTERN =

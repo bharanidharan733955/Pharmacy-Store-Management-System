@@ -1,7 +1,7 @@
 import java.util.List;
 import java.util.Optional;
 
-public class Question4OptionalSearch {
+public class Question2OptionalSearch {
 
     public static Optional<Student> findStudentById(List<Student> students, int studentId) {
         return students.stream()
@@ -12,7 +12,7 @@ public class Question4OptionalSearch {
     public static void main(String[] args) {
         List<Student> students = Student.sampleStudents();
 
-        System.out.println("=== QUESTION 4: OPTIONAL STUDENT SEARCH ===");
+        System.out.println("=== ASSIGNMENT 2 - QUESTION 2: OPTIONAL STUDENT SEARCH ===");
         printSearchResult(students, 106);
         printSearchResult(students, 999);
     }

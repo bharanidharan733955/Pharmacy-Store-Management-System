@@ -2,9 +2,6 @@ package com.pharmacy.practical.model;
 
 import java.time.LocalDate;
 
-/**
- * Tracks how many units were drawn from a specific batch during FEFO POS dispatch.
- */
 public final class BatchAllocation {
 
     private final String batchNumber;
@@ -34,4 +31,3 @@ public final class BatchAllocation {
         return String.format("%s(exp %s) x%d", batchNumber, expiryDate, allocatedUnits);
     }
 }
-

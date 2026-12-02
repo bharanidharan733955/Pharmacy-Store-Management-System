@@ -3,9 +3,6 @@ package com.pharmacy.practical.model;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/**
- * Immutable audit trail entry recorded in finally blocks across core workflows.
- */
 public final class AuditRecord {
 
     private final LocalDateTime timestamp;
@@ -42,4 +39,3 @@ public final class AuditRecord {
         return String.format("[%s] %-16s | %-8s | %s", ts, flowName, outcome, details);
     }
 }
-

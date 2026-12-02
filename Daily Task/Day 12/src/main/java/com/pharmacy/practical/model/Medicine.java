@@ -1,9 +1,5 @@
 package com.pharmacy.practical.model;
 
-/**
- * Represents a catalog medicine with pricing and prescription classification.
- * Demonstrates encapsulation, constructor chaining, and static counter ID generation.
- */
 public class Medicine extends BaseEntity {
 
     private static int counter = 0;
@@ -88,4 +84,3 @@ public class Medicine extends BaseEntity {
                 getId(), name, category, unitPrice, requiresPrescription ? "YES (Schedule)" : "NO (OTC)");
     }
 }
-

@@ -1,10 +1,5 @@
 package com.pharmacy.order.exception;
 
-/**
- * High-level business exception thrown when an order processing operation fails.
- * Designed to encapsulate chained root causes (e.g. InsufficientStockException,
- * InventorySyncException, etc.).
- */
 public class OrderProcessingException extends Exception {
     private final String orderId;
 

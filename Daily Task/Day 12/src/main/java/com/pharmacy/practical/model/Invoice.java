@@ -4,9 +4,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Customer POS Invoice aggregating billed items, discount policy, prescription reference, and totals.
- */
 public class Invoice extends BaseEntity {
 
     private static int counter = 0;
@@ -95,4 +92,3 @@ public class Invoice extends BaseEntity {
                 ts, getId(), customerName, lineItems.size(), netPayable, prescriptionReference);
     }
 }
-

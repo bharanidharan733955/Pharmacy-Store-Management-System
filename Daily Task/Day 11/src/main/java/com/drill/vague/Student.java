@@ -2,15 +2,6 @@ package com.drill.vague;
 
 import java.util.List;
 
-/**
- * Generated from VAGUE prompt:
- * "Create a Student class in Java with id, name, email, gpa, and courses."
- *
- * Weaknesses demonstrated:
- * - No constructor or setter validation (allows negative IDs, blank names, GPA > 10 or < 0)
- * - No defensive copy on mutable courses list
- * - Missing equals(), hashCode(), toString(), and Comparable
- */
 public class Student {
 
     private int id;

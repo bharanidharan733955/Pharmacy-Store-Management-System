@@ -2,9 +2,6 @@ package com.pharmacy.practical.model;
 
 import java.time.LocalDate;
 
-/**
- * Immutable purchase intake receipt created when stock arrives from a supplier.
- */
 public class PurchaseOrder extends BaseEntity {
 
     private static int counter = 0;
@@ -70,4 +67,3 @@ public class PurchaseOrder extends BaseEntity {
                 getId(), supplierId, medicineId, batchNumber, quantityReceived, expiryDate, getTotalCost());
     }
 }
-

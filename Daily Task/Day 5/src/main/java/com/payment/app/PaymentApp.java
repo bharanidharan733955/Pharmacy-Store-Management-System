@@ -6,10 +6,6 @@ import com.payment.service.Refundable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Main application demonstrating OOP Payment Hierarchy, Overloaded pay() methods,
- * Interface-based Refunds, Runtime Polymorphism, and Receipts.
- */
 public class PaymentApp {
 
     public static void main(String[] args) {
@@ -19,7 +15,6 @@ public class PaymentApp {
 
         List<Payment> payments = new ArrayList<>();
 
-        // 1. Create Payment instances (Card, UPI, Cash)
         CardPayment cardPayment = new CardPayment("TXN-CARD-101", 1450.00, "4532789012345678", "Dr. Anita Rao", "CREDIT", "12/28");
         UpiPayment upiPayment = new UpiPayment("TXN-UPI-202", 620.50, "pharmacy.billing@okaxis", "GooglePay");
         CashPayment cashPayment = new CashPayment("TXN-CASH-303", 350.00, 500.00);
@@ -28,7 +23,6 @@ public class PaymentApp {
         payments.add(upiPayment);
         payments.add(cashPayment);
 
-        // 2. Demonstrate Overloaded pay() Methods
         System.out.println("--- DEMONSTRATING METHOD OVERLOADING (pay()) ---");
         System.out.println("[Overload 1 - Default pay()]:");
         cardPayment.pay();
@@ -37,7 +31,7 @@ public class PaymentApp {
         cardPayment.pay(1450.00, 4321);
 
         System.out.println("\n[Overload 3 - pay(amount, discountPercentage)]:");
-        upiPayment.pay(700.00, 10.0); // 10% discount on UPI
+        upiPayment.pay(700.00, 10.0);
 
         System.out.println("\n[Overload 4 - pay(amount, mandateId, isAutoPay) - Rebased Feature]:");
         upiPayment.pay(850.00, "MANDATE-AUTO-9988", true);
@@ -63,8 +57,8 @@ public class PaymentApp {
             if (p instanceof Refundable refundable) {
                 System.out.println("Checking refund capability for " + p.getTransactionId() + "...");
                 if (refundable.isEligibleForRefund()) {
-                    double refundAmount = p.getAmount() * 0.5; // 50% partial refund
-                    double fee = refundable.calculateRefundFee(refundAmount, 2.0); // 2% processing fee
+                    double refundAmount = p.getAmount() * 0.5;
+                    double fee = refundable.calculateRefundFee(refundAmount, 2.0);
                     System.out.printf("Initiating refund of ₹%.2f (Processing fee: ₹%.2f)%n", refundAmount, fee);
                     refundable.processRefund(refundAmount);
                     System.out.println(p.generateReceipt());

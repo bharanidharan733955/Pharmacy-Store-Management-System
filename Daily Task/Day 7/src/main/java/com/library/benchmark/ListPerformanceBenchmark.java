@@ -4,22 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
-/**
- * Performance benchmark comparing ArrayList vs LinkedList for:
- * <ol>
- *   <li><b>Head inserts</b> (add at index 0): LinkedList O(1) vs ArrayList O(n) shifting.</li>
- *   <li><b>Tail appends</b> (add at end): Both amortized O(1), but ArrayList has better cache locality.</li>
- *   <li><b>Middle inserts</b> (add at size/2): ArrayList shifts half, LinkedList traverses half.</li>
- *   <li><b>Random get(i)</b>: ArrayList O(1) random access vs LinkedList O(n) traversal.</li>
- * </ol>
- *
- * <p>Key observations:
- * <ul>
- *   <li>ArrayList is faster for most workloads due to CPU cache line locality (contiguous memory).</li>
- *   <li>LinkedList only wins for heavy head/middle insertions when the list is already very large.</li>
- *   <li>For random access (get(i)), ArrayList is <b>dramatically</b> faster — O(1) vs O(n).</li>
- * </ul>
- */
 public class ListPerformanceBenchmark {
 
     public record BenchmarkResult(String operation, String listType, int elementCount,
@@ -31,28 +15,20 @@ public class ListPerformanceBenchmark {
         }
     }
 
-    /**
-     * Runs the full benchmark suite and returns structured results.
-     */
     public List<BenchmarkResult> runFullBenchmark(int elementCount) {
         List<BenchmarkResult> results = new ArrayList<>();
 
-        // Warm up the JVM JIT compiler
         warmUp();
 
-        // ── 1. TAIL APPENDS (add to end) ──
         results.add(benchmarkTailAppend("ArrayList", new ArrayList<>(), elementCount));
         results.add(benchmarkTailAppend("LinkedList", new LinkedList<>(), elementCount));
 
-        // ── 2. HEAD INSERTS (add at index 0) ──
         results.add(benchmarkHeadInsert("ArrayList", new ArrayList<>(), elementCount));
         results.add(benchmarkHeadInsert("LinkedList", new LinkedList<>(), elementCount));
 
-        // ── 3. MIDDLE INSERTS (add at size/2) ──
         results.add(benchmarkMiddleInsert("ArrayList", new ArrayList<>(), elementCount));
         results.add(benchmarkMiddleInsert("LinkedList", new LinkedList<>(), elementCount));
 
-        // ── 4. RANDOM ACCESS get(i) ──
         ArrayList<Integer> prefilledArrayList = new ArrayList<>();
         LinkedList<Integer> prefilledLinkedList = new LinkedList<>();
         for (int i = 0; i < elementCount; i++) {
@@ -68,7 +44,7 @@ public class ListPerformanceBenchmark {
     private BenchmarkResult benchmarkTailAppend(String listType, List<Integer> list, int count) {
         long start = System.nanoTime();
         for (int i = 0; i < count; i++) {
-            list.add(i); // append to tail
+            list.add(i);
         }
         long elapsed = System.nanoTime() - start;
         return new BenchmarkResult("Tail Append", listType, count, elapsed, elapsed / 1_000_000.0);
@@ -77,7 +53,7 @@ public class ListPerformanceBenchmark {
     private BenchmarkResult benchmarkHeadInsert(String listType, List<Integer> list, int count) {
         long start = System.nanoTime();
         for (int i = 0; i < count; i++) {
-            list.add(0, i); // insert at head — ArrayList must shift all elements
+            list.add(0, i);
         }
         long elapsed = System.nanoTime() - start;
         return new BenchmarkResult("Head Insert (idx 0)", listType, count, elapsed, elapsed / 1_000_000.0);
@@ -86,26 +62,23 @@ public class ListPerformanceBenchmark {
     private BenchmarkResult benchmarkMiddleInsert(String listType, List<Integer> list, int count) {
         long start = System.nanoTime();
         for (int i = 0; i < count; i++) {
-            list.add(list.size() / 2, i); // insert at middle
+            list.add(list.size() / 2, i);
         }
         long elapsed = System.nanoTime() - start;
         return new BenchmarkResult("Middle Insert (n/2)", listType, count, elapsed, elapsed / 1_000_000.0);
     }
 
     private BenchmarkResult benchmarkRandomGet(String listType, List<Integer> list, int count) {
-        int accessCount = Math.min(count, 50_000); // cap random access iterations
+        int accessCount = Math.min(count, 50_000);
         long start = System.nanoTime();
         for (int i = 0; i < accessCount; i++) {
-            int index = (i * 7 + 13) % list.size(); // pseudo-random scatter pattern
+            int index = (i * 7 + 13) % list.size();
             list.get(index);
         }
         long elapsed = System.nanoTime() - start;
         return new BenchmarkResult("Random get(i)", listType, accessCount, elapsed, elapsed / 1_000_000.0);
     }
 
-    /**
-     * Warms up the JIT compiler to avoid measuring compilation overhead.
-     */
     private void warmUp() {
         List<Integer> warmList = new ArrayList<>();
         for (int i = 0; i < 10_000; i++) {
@@ -117,9 +90,6 @@ public class ListPerformanceBenchmark {
         warmList.clear();
     }
 
-    /**
-     * Prints a formatted comparison report of all benchmark results.
-     */
     public static void printReport(List<BenchmarkResult> results) {
         System.out.println("┌──────────────────────────────────────────────────────────────────────────────────────┐");
         System.out.println("│               ArrayList vs LinkedList — Performance Benchmark Results               │");
@@ -136,9 +106,6 @@ public class ListPerformanceBenchmark {
         System.out.println("└────────────────────────┴──────────────┴───────────────────┴─────────────────┴────────┘");
     }
 
-    /**
-     * Prints analysis commentary based on actual results.
-     */
     public static void printAnalysis(List<BenchmarkResult> results) {
         System.out.println();
         System.out.println("┌──────────────────────────────────────────────────────────────────────────────────────┐");
@@ -146,7 +113,6 @@ public class ListPerformanceBenchmark {
         System.out.println("└──────────────────────────────────────────────────────────────────────────────────────┘");
         System.out.println();
 
-        // Group results by operation for comparison
         for (int i = 0; i < results.size(); i += 2) {
             BenchmarkResult arrayListResult = results.get(i);
             BenchmarkResult linkedListResult = results.get(i + 1);

@@ -1,6 +1,6 @@
 import java.util.List;
 
-public class Question5TextBlockReport {
+public class Question3TextBlockReport {
 
     public static String mapMarksToGrade(int marks) {
         return switch (marks / 10) {
@@ -41,7 +41,7 @@ public class Question5TextBlockReport {
 
         String report = """
                 ======================================================================
-                           QUESTION 5: TEXT-BLOCK GRADE REPORT
+                     ASSIGNMENT 2 - QUESTION 3: TEXT-BLOCK GRADE REPORT
                 ======================================================================
                   Total Students : %d
                   Passed         : %d

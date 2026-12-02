@@ -27,13 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Scanner;
 
-/**
- * Plain Java Console Application implementing 2 Core Flows of the Pharmacy Store Management System:
- *   Flow 1: Supplier Purchase Intake & FEFO Batch Inventory Management (with Expiry Quarantine)
- *   Flow 2: POS Billing, Prescription Verification & Atomic FEFO Stock Dispatch
- *
- * Pass "--demo" as a CLI argument to execute a non-interactive end-to-end walkthrough.
- */
 public class PharmacyPracticalApp {
 
     private final AuditLogService auditLogService;
@@ -57,18 +50,17 @@ public class PharmacyPracticalApp {
     }
 
     private void seedInitialData() {
-        // Seed Medicines (OTC + Scheduled Rx)
+
         inventoryService.registerMedicine(new Medicine("M101", "Paracetamol 500mg", "Analgesic", 15.00, false));
         inventoryService.registerMedicine(new Medicine("M102", "Amoxicillin 250mg", "Antibiotic", 45.00, true));
         inventoryService.registerMedicine(new Medicine("M103", "Cetirizine 10mg", "Antihistamine", 12.00, false));
         inventoryService.registerMedicine(new Medicine("M104", "Atorvastatin 20mg", "Cardiology", 60.00, true));
 
-        // Seed Suppliers
         inventoryService.registerSupplier(new Supplier("S101", "Apex Pharma Dist", "Rajesh Kumar", "+91-9876543210"));
         inventoryService.registerSupplier(new Supplier("S102", "MedLife Logistics", "Anitha Rao", "+91-9123456789"));
 
         LocalDate today = inventoryService.today();
-        // Seed Batches: multiple expiries for FEFO splitting + 1 expired batch for quarantine demo
+
         inventoryService.seedBatch(new Batch("BAT-101A", "M101", "S101", today.plusDays(20), 8, 9.50));
         inventoryService.seedBatch(new Batch("BAT-101B", "M101", "S102", today.plusMonths(6), 40, 9.00));
         inventoryService.seedBatch(new Batch("BAT-102A", "M102", "S101", today.plusMonths(8), 25, 30.00));
@@ -287,16 +279,12 @@ public class PharmacyPracticalApp {
         }
     }
 
-    /**
-     * Runs an automated end-to-end demonstration of both Core Flows and business rule checks.
-     */
     public void runAutomatedWalkthrough() {
         printHeader();
         System.out.println("\n>>> RUNNING AUTOMATED WALKTHROUGH OF CORE FLOW 1 & CORE FLOW 2 <<<\n");
 
         LocalDate today = inventoryService.today();
 
-        // CORE FLOW 1A: Valid Purchase Intake
         System.out.println("[FLOW 1.1] Recording valid supplier purchase intake for M103 (Cetirizine 10mg)...");
         try {
             PurchaseOrder po = inventoryService.recordPurchaseIntake(
@@ -306,7 +294,6 @@ public class PharmacyPracticalApp {
             System.out.println("  Unexpected error: " + ex.getMessage());
         }
 
-        // CORE FLOW 1B: Expired Purchase Intake Rejection
         System.out.println("\n[FLOW 1.2] Attempting purchase intake with an already-expired date (expected rejection)...");
         try {
             inventoryService.recordPurchaseIntake("S101", "M101", "BAT-BAD", 20, 8.00, today.minusDays(2));
@@ -314,12 +301,10 @@ public class PharmacyPracticalApp {
             System.out.println("  BLOCKED [" + ex.getErrorCode() + "] -> " + ex.getMessage());
         }
 
-        // CORE FLOW 1C: Quarantine Expired Stock safely
         System.out.println("\n[FLOW 1.3] Sweeping and quarantining expired batches via Iterator.remove()...");
         List<Batch> quarantined = inventoryService.quarantineExpiredBatches();
         quarantined.forEach(b -> System.out.println("  QUARANTINED -> " + b));
 
-        // CORE FLOW 2A: POS Rejection for Scheduled Rx Medicine without Prescription
         System.out.println("\n[FLOW 2.1] Attempting POS checkout for Rx medicine M102 without prescription...");
         try {
             posBillingService.processCheckout(
@@ -333,7 +318,6 @@ public class PharmacyPracticalApp {
                     + inventoryService.getEligibleSaleableStock("M101") + " units");
         }
 
-        // CORE FLOW 2B: Successful Multi-Item POS Checkout splitting across FEFO batches + Bulk Discount
         System.out.println("\n[FLOW 2.2] Processing valid multi-item POS checkout (M101 x12 splits BAT-101A(8) + BAT-101B(4), plus M102 x3 with Rx)...");
         try {
             Invoice invoice = posBillingService.processCheckout(
@@ -348,10 +332,6 @@ public class PharmacyPracticalApp {
 
         displaySalesAndAuditReports();
     }
-
-    // =========================================================================
-    // Resilient Console Input Helpers
-    // =========================================================================
 
     private int readInt(Scanner scanner, String prompt, int min, int max) {
         while (true) {
@@ -459,4 +439,3 @@ public class PharmacyPracticalApp {
         }
     }
 }
-

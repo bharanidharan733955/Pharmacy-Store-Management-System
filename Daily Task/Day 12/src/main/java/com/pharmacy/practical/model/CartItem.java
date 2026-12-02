@@ -1,8 +1,5 @@
 package com.pharmacy.practical.model;
 
-/**
- * Immutable value object representing a medicine item requested during POS billing.
- */
 public final class CartItem {
 
     private final String medicineId;
@@ -32,4 +29,3 @@ public final class CartItem {
         return medicineId + " x " + quantity;
     }
 }
-

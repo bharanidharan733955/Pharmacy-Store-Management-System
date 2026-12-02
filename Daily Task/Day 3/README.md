@@ -72,7 +72,7 @@ mvn clean package -Pprod
 
 ## Project Structure
 ```text
-day-3-atm-simulator/
+Day 3/
 │
 ├── pom.xml
 ├── README.md

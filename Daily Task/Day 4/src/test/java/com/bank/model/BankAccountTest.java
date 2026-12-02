@@ -65,12 +65,10 @@ class BankAccountTest {
     void testValidatedDeposit() {
         BankAccount acc = new BankAccount("Tester", 1000.00);
 
-        // Valid deposit
         double updatedBalance = acc.deposit(500.00);
         assertEquals(1500.00, updatedBalance, 0.001);
         assertEquals(1500.00, acc.getBalance(), 0.001);
 
-        // Invalid zero/negative deposits
         assertThrows(IllegalArgumentException.class, () -> acc.deposit(0));
         assertThrows(IllegalArgumentException.class, () -> acc.deposit(-100));
     }
@@ -80,14 +78,11 @@ class BankAccountTest {
     void testValidatedWithdraw() {
         BankAccount acc = new BankAccount("Tester", 1000.00);
 
-        // Valid withdrawal
         double updatedBalance = acc.withdraw(300.00);
         assertEquals(700.00, updatedBalance, 0.001);
 
-        // Withdrawal exceeding balance
         assertThrows(IllegalArgumentException.class, () -> acc.withdraw(800.00));
 
-        // Invalid zero/negative withdrawal
         assertThrows(IllegalArgumentException.class, () -> acc.withdraw(0));
         assertThrows(IllegalArgumentException.class, () -> acc.withdraw(-50.00));
     }
@@ -98,15 +93,12 @@ class BankAccountTest {
         BankAccount acc1 = new BankAccount("Alice", 1000.00);
         BankAccount acc2 = new BankAccount("Bob", 2000.00);
 
-        // Different account numbers -> Not equal
         assertNotEquals(acc1, acc2);
         assertNotEquals(acc1.hashCode(), acc2.hashCode());
 
-        // Same reference -> Equal
         assertEquals(acc1, acc1);
         assertEquals(acc1.hashCode(), acc1.hashCode());
 
-        // Null and non-BankAccount object checks
         assertNotEquals(null, acc1);
         assertNotEquals("Not a BankAccount", acc1);
     }

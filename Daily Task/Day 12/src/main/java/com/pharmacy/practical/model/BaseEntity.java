@@ -3,9 +3,6 @@ package com.pharmacy.practical.model;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Abstract base entity providing identity and creation timestamp across domain objects.
- */
 public abstract class BaseEntity {
 
     private final String id;
@@ -40,4 +37,3 @@ public abstract class BaseEntity {
         return Objects.hash(id);
     }
 }
-

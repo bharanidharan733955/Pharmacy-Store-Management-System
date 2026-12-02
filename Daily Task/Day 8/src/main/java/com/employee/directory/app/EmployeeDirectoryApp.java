@@ -7,15 +7,6 @@ import com.employee.directory.service.HashCodeBugDemonstrator;
 
 import java.util.*;
 
-/**
- * Main command-line application showcasing all Day 8 concepts:
- * 1. HashMap O(1) Lookup
- * 2. Frequency Counting with Map.merge()
- * 3. TreeMap Department Report (NavigableMap)
- * 4. Comparable by ID (Natural Ordering)
- * 5. Top-5 Salary Comparator Chain with Tie-Breakers
- * 6. Missing-hashCode Bug Demo & Fix
- */
 public class EmployeeDirectoryApp {
 
     public static void main(String[] args) {
@@ -36,7 +27,7 @@ public class EmployeeDirectoryApp {
 
     private static void printBanner() {
         System.out.println("===================================================================================");
-        System.out.println("   DAY 8: EMPLOYEE DIRECTORY & JAVA MAPS / OBJECT CONTRACT MASTERCLASS            ");
+        System.out.println("   DAY 8: EMPLOYEE DIRECTORY & JAVA MAPS / OBJECT CONTRACT LAB            ");
         System.out.println("   HashMap | Map.merge() | TreeMap | Comparable | Comparator Chain | hashCode Bug  ");
         System.out.println("===================================================================================\n");
     }
@@ -53,8 +44,8 @@ public class EmployeeDirectoryApp {
                 new Employee(107, "Robert Taylor", "Logistics", "Inventory Specialist", 78000.0, 5),
                 new Employee(109, "Hannah Kim", "Pharmacy", "Staff Pharmacist", 98000.0, 3),
                 new Employee(118, "Victor Vance", "Finance", "Financial Analyst", 92000.0, 6),
-                new Employee(103, "Amira Hassan", "QA", "Senior QA Lead", 125000.0, 10), // Same salary as James Patel (tie-breaker test)
-                new Employee(111, "Lucas Meyer", "R&D", "Formulation Scientist", 125000.0, 8)  // Same salary as James and Amira
+                new Employee(103, "Amira Hassan", "QA", "Senior QA Lead", 125000.0, 10),
+                new Employee(111, "Lucas Meyer", "R&D", "Formulation Scientist", 125000.0, 8)
         );
 
         for (Employee emp : sampleStaff) {
@@ -62,16 +53,12 @@ public class EmployeeDirectoryApp {
         }
     }
 
-    // ===========================================================================
-    // SECTION 1: HASHMAP LOOKUP
-    // ===========================================================================
     private static void runSection1HashMapLookup(EmployeeDirectoryService service) {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[1] HASHMAP LOOKUP - O(1) KEY-VALUE ACCESS");
         System.out.println("-----------------------------------------------------------------------------");
         System.out.printf("Total records stored in HashMap: %d employees%n%n", service.size());
 
-        // Test Lookup existing
         int targetId = 101;
         System.out.println("[Lookup] Querying Employee ID: " + targetId);
         Optional<Employee> found = service.findById(targetId);
@@ -80,7 +67,6 @@ public class EmployeeDirectoryApp {
                 () -> System.out.println("   [NOT FOUND] Employee ID " + targetId)
         );
 
-        // Test Lookup missing
         int missingId = 999;
         System.out.println("\n[Lookup] Querying non-existent Employee ID: " + missingId);
         Optional<Employee> missing = service.findById(missingId);
@@ -89,37 +75,30 @@ public class EmployeeDirectoryApp {
                 () -> System.out.println("   [NOT FOUND] Handled gracefully with Optional.empty()")
         );
 
-        // Salary update demo
         System.out.println("\n[Update] Updating salary for Employee ID 102 from $112,000 to $120,000:");
         boolean updated = service.updateSalary(102, 120000.0);
         System.out.printf("   Update successful: %s -> %s%n", updated, service.findById(102).orElse(null));
         System.out.println();
     }
 
-    // ===========================================================================
-    // SECTION 2: FREQUENCY COUNT WITH Map.merge()
-    // ===========================================================================
     private static void runSection2FrequencyCountWithMerge(EmployeeDirectoryService service) {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[2] FREQUENCY COUNTING & AGGREGATION USING Map.merge()");
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("Java 8 Map.merge(key, 1, Integer::sum) seamlessly initializes or increments:");
 
-        // Department headcounts
         Map<String, Integer> deptCounts = service.countByDepartmentUsingMerge();
         System.out.println("\n[*] Department Headcounts (Map.merge):");
         deptCounts.forEach((dept, count) ->
                 System.out.printf("   - %-16s : %2d employees%n", dept, count)
         );
 
-        // Role frequencies
         Map<String, Integer> roleCounts = service.countByRoleUsingMerge();
         System.out.println("\n[*] Role Frequencies (Map.merge):");
         roleCounts.forEach((role, count) ->
                 System.out.printf("   - %-24s : %2d%n", role, count)
         );
 
-        // Total payroll by department with merge
         Map<String, Double> deptPayroll = service.aggregatePayrollByDepartmentUsingMerge();
         System.out.println("\n[*] Department Total Payroll (Map.merge with Double::sum):");
         deptPayroll.forEach((dept, total) ->
@@ -128,9 +107,6 @@ public class EmployeeDirectoryApp {
         System.out.println();
     }
 
-    // ===========================================================================
-    // SECTION 3: TREEMAP DEPARTMENT REPORT
-    // ===========================================================================
     private static void runSection3TreeMapDepartmentReport(EmployeeDirectoryService service) {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[3] TREEMAP DEPARTMENT REPORT - SORTED NavigableMap");
@@ -154,7 +130,6 @@ public class EmployeeDirectoryApp {
                     stats.getMaxSalary());
         }
 
-        // NavigableMap queries
         System.out.println("\n[*] NavigableMap Methods Demo:");
         System.out.printf("   - First Department (firstKey) : %s%n", report.firstKey());
         System.out.printf("   - Last Department  (lastKey)  : %s%n", report.lastKey());
@@ -164,9 +139,6 @@ public class EmployeeDirectoryApp {
         System.out.println();
     }
 
-    // ===========================================================================
-    // SECTION 4: COMPARABLE BY ID (NATURAL ORDERING)
-    // ===========================================================================
     private static void runSection4ComparableById(EmployeeDirectoryService service) {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[4] COMPARABLE BY ID - NATURAL ORDERING & CONTRACT");
@@ -180,14 +152,12 @@ public class EmployeeDirectoryApp {
                     emp.getId(), emp.getName(), emp.getDepartment(), emp.getSalary());
         }
 
-        // TreeSet automatic sorting demo
         TreeSet<Employee> treeSet = service.getEmployeeTreeSet();
         System.out.printf("%n[*] TreeSet<Employee> auto-sorted without external Comparator:%n");
         System.out.printf("   Lowest ID: %d (%s) | Highest ID: %d (%s)%n",
                 treeSet.first().getId(), treeSet.first().getName(),
                 treeSet.last().getId(), treeSet.last().getName());
 
-        // Binary search demo
         int targetId = 108;
         int index = service.binarySearchById(naturallySorted, targetId);
         System.out.printf("   Binary Search for ID %d -> Index %d (%s)%n",
@@ -195,9 +165,6 @@ public class EmployeeDirectoryApp {
         System.out.println();
     }
 
-    // ===========================================================================
-    // SECTION 5: TOP-5 SALARY COMPARATOR CHAIN
-    // ===========================================================================
     private static void runSection5Top5SalaryComparatorChain(EmployeeDirectoryService service) {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[5] TOP-5 SALARY COMPARATOR CHAIN - MULTI-ATTRIBUTE RANKING");
@@ -217,21 +184,16 @@ public class EmployeeDirectoryApp {
                     (i + 1), emp.getName(), emp.getDepartment(), emp.getRole(), emp.getSalary());
         }
 
-        // Notice ties: Amira Hassan ($125,000), James Patel ($125,000), Lucas Meyer ($125,000)
         System.out.println("\n[Note] Tie-Breaking Observation:");
         System.out.println("   Notice employees with identical $125,000 salary are deterministically ordered");
         System.out.println("   by Name alphabetical order: Amira Hassan < James Patel < Lucas Meyer.");
 
-        // Bounded PriorityQueue verification
         List<Employee> heapTop5 = service.getTopEarnersUsingPriorityQueue(5);
         boolean matchingResults = top5.equals(heapTop5);
         System.out.printf("   Bounded Min-Heap PriorityQueue top-5 matches full stream sort: %s%n", matchingResults);
         System.out.println();
     }
 
-    // ===========================================================================
-    // SECTION 6: MISSING-HASHCODE BUG DEMO AND FIX
-    // ===========================================================================
     private static void runSection6MissingHashCodeBugDemoAndFix() {
         System.out.println("-----------------------------------------------------------------------------");
         System.out.println("[6] MISSING-HASHCODE BUG DEMO & FIX - OBJECT CONTRACT AUTOPSY");
@@ -242,7 +204,6 @@ public class EmployeeDirectoryApp {
 
         HashCodeBugDemonstrator demonstrator = new HashCodeBugDemonstrator();
 
-        // PART A: THE BUG
         System.out.println("[BUG] PART A: Reproducing Bug with BuggyEmployeeKey (equals() overridden, hashCode() omitted)");
         HashCodeBugDemonstrator.BugDiagnosis bugResult = demonstrator.demonstrateMissingHashCodeBug();
 
@@ -260,7 +221,6 @@ public class EmployeeDirectoryApp {
                 + " for key2, but key1 was placed into bucket #" + bugResult.simulatedBucketKey1() + ".");
         System.out.println("      HashMap NEVER even calls equals()! The lookup fails instantly.\n");
 
-        // PART B: THE FIX
         System.out.println("[FIX] PART B: Resolving Bug with FixedEmployeeKey (both equals() & hashCode() overridden)");
         HashCodeBugDemonstrator.FixDiagnosis fixResult = demonstrator.demonstrateFixedHashCode();
 

@@ -2,9 +2,6 @@ package com.payment.model;
 
 import com.payment.service.Refundable;
 
-/**
- * Concrete CashPayment class extending Payment and implementing Refundable interface.
- */
 public class CashPayment extends Payment implements Refundable {
     private double cashTendered;
     private double changeGiven;
@@ -31,9 +28,6 @@ public class CashPayment extends Payment implements Refundable {
         return true;
     }
 
-    /**
-     * Overloaded pay method for Cash payment specifying exact cash tendered amount.
-     */
     public boolean pay(double amount, double cashTendered) {
         this.cashTendered = cashTendered;
         return pay(amount);

@@ -1,12 +1,5 @@
 package com.pharmacy.order.exception;
 
-/**
- * Custom unchecked exception indicating that an invalid quantity
- * (e.g., negative value, zero, or beyond allowed batch maximum) was requested.
- * <p>
- * Being an unchecked exception (subclass of {@link RuntimeException}),
- * it signals a programming error or invalid client input validation failure.
- */
 public class InvalidQuantityException extends RuntimeException {
     private final String medicineId;
     private final int invalidQuantity;

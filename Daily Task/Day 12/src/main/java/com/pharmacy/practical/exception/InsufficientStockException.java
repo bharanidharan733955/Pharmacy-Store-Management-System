@@ -1,8 +1,5 @@
 package com.pharmacy.practical.exception;
 
-/**
- * Thrown when saleable (non-expired) stock is insufficient to fulfill a POS request.
- */
 public class InsufficientStockException extends PharmacyBusinessException {
 
     private final String medicineId;
@@ -30,4 +27,3 @@ public class InsufficientStockException extends PharmacyBusinessException {
         return availableUnits;
     }
 }
-

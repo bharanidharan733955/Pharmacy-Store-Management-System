@@ -10,9 +10,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reads Product records from products.csv using try-with-resources for deterministic stream closure.
- */
 public class ProductCsvReader {
 
     public List<Product> readProducts(Path csvPath) throws IOException {

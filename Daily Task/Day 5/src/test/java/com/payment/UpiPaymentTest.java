@@ -37,7 +37,7 @@ class UpiPaymentTest {
     @Test
     @DisplayName("Overloaded pay with discount calculates final amount")
     void testOverloadedPayDiscount() {
-        // 10% discount on 1000 = 900
+
         assertTrue(upiPayment.pay(1000.00, 10.0));
         assertEquals(900.00, upiPayment.getAmount());
         assertEquals(PaymentStatus.SUCCESS, upiPayment.getStatus());

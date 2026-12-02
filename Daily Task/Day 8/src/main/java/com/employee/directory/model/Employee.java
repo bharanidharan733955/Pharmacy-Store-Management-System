@@ -2,10 +2,6 @@ package com.employee.directory.model;
 
 import java.util.Objects;
 
-/**
- * Domain model representing an Employee in the directory.
- * Implements {@link Comparable} to provide a natural ordering based on employee ID.
- */
 public class Employee implements Comparable<Employee> {
 
     private final int id;
@@ -43,7 +39,6 @@ public class Employee implements Comparable<Employee> {
         this.yearsOfExperience = yearsOfExperience;
     }
 
-    // Getters and Setters
     public int getId() {
         return id;
     }
@@ -103,13 +98,6 @@ public class Employee implements Comparable<Employee> {
         this.yearsOfExperience = yearsOfExperience;
     }
 
-    /**
-     * Natural ordering for Employee is defined by employee ID in ascending order.
-     * Complies strictly with the Comparable contract:
-     * - sgn(x.compareTo(y)) == -sgn(y.compareTo(x))
-     * - Transitive: (x.compareTo(y) > 0 && y.compareTo(z) > 0) implies x.compareTo(z) > 0
-     * - Consistent with equals: (x.compareTo(y) == 0) iff x.equals(y)
-     */
     @Override
     public int compareTo(Employee other) {
         if (other == null) {

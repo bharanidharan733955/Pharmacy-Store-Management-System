@@ -2,20 +2,6 @@ package com.employee.directory.model;
 
 import java.util.Objects;
 
-/**
- * Demonstrates the classic "Missing hashCode" bug.
- * <p>
- * This class overrides {@link #equals(Object)} based on employee ID and department code,
- * but deliberately OMITS overriding {@link #hashCode()}.
- * As a result, it inherits {@link Object#hashCode()}, which yields identity hash codes
- * (typically derived from memory location / object header).
- * </p>
- * <p>
- * Consequence: Two distinct instances with identical fields evaluate to true via {@code equals()},
- * but produce DIFFERENT hash codes, violating the Java Object contract and breaking
- * {@link java.util.HashMap} and {@link java.util.HashSet}.
- * </p>
- */
 public class BuggyEmployeeKey {
 
     private final int employeeId;
@@ -34,9 +20,6 @@ public class BuggyEmployeeKey {
         return departmentCode;
     }
 
-    /**
-     * Correctly defines logical equivalence.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -44,9 +27,6 @@ public class BuggyEmployeeKey {
         BuggyEmployeeKey that = (BuggyEmployeeKey) o;
         return employeeId == that.employeeId && Objects.equals(departmentCode, that.departmentCode);
     }
-
-    // NOTE: hashCode() is DELIBERATELY NOT OVERRIDDEN here!
-    // Inherits java.lang.Object.hashCode() -> system identity hash code.
 
     @Override
     public String toString() {

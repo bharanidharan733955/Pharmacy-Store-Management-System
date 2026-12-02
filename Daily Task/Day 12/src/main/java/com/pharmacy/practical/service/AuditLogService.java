@@ -6,9 +6,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Stores guaranteed audit trail entries across purchase, quarantine, and POS billing flows.
- */
 public class AuditLogService {
 
     private final List<AuditRecord> records = new ArrayList<>();
@@ -25,4 +22,3 @@ public class AuditLogService {
         return records.size();
     }
 }
-

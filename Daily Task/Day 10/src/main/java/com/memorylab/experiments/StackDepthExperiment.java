@@ -1,8 +1,5 @@
 package com.memorylab.experiments;
 
-/**
- * Measures maximum JVM recursion depth before StackOverflowError occurs.
- */
 public final class StackDepthExperiment {
 
     public record Result(int maxDepth, String errorType) {
@@ -22,7 +19,7 @@ public final class StackDepthExperiment {
 
     private void recurse(int frameNumber) {
         depthCounter = frameNumber;
-        // Include a couple of local slots to prevent trivial JIT frame elimination
+
         long a = frameNumber * 31L;
         long b = a ^ 0x5A5AL;
         if (b == -1L) {

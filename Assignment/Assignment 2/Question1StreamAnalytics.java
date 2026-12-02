@@ -1,6 +1,6 @@
 import java.util.List;
 
-public class Question3StreamAnalytics {
+public class Question1StreamAnalytics {
 
     public static void main(String[] args) {
         List<Student> students = Student.sampleStudents();
@@ -19,7 +19,7 @@ public class Question3StreamAnalytics {
                 .average()
                 .orElse(0.0);
 
-        System.out.println("=== QUESTION 3: STREAM PIPELINE ANALYTICS ===");
+        System.out.println("=== ASSIGNMENT 2 - QUESTION 1: STREAM PIPELINE ANALYTICS ===");
         System.out.println("Total Students : " + students.size());
         System.out.println("Passed Count   : " + passedCount);
         System.out.println("Highest Mark   : " + highestMark);

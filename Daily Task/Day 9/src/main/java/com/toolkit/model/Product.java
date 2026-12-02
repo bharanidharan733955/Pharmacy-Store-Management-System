@@ -2,10 +2,6 @@ package com.toolkit.model;
 
 import java.util.Objects;
 
-/**
- * Product entity parsed from products.csv.
- * Implements Comparable<Product> by price ascending (tie-broken by ID) for GenericUtils.max().
- */
 public final class Product implements Comparable<Product> {
 
     private final String id;

@@ -2,13 +2,10 @@ package com.payment.model;
 
 import com.payment.service.Refundable;
 
-/**
- * Concrete CardPayment class extending Payment and implementing Refundable interface.
- */
 public class CardPayment extends Payment implements Refundable {
     private final String cardNumber;
     private final String cardHolderName;
-    private final String cardType; // e.g. "CREDIT" or "DEBIT"
+    private final String cardType;
     private final String expiryDate;
 
     public CardPayment(String transactionId, double amount, String cardNumber, String cardHolderName, String cardType, String expiryDate) {
@@ -35,11 +32,10 @@ public class CardPayment extends Payment implements Refundable {
     @Override
     public boolean processPayment() {
         System.out.println("Validating Card Details for " + cardHolderName + " (" + cardType + ")...");
-        // Combined Feature (Student 1 + Student 2 Conflict Resolution):
-        // Student 1: Calculate 1.5% processing fee
+
         double convenienceFee = getAmount() * 0.015;
         double totalCharged = getAmount() + convenienceFee;
-        // Student 2: Calculate 2% cashback reward points earned
+
         int rewardPointsEarned = (int) (getAmount() * 0.02);
 
         if (getAmount() <= 0) {
@@ -52,9 +48,6 @@ public class CardPayment extends Payment implements Refundable {
         return true;
     }
 
-    /**
-     * Overloaded pay method specifically requiring standard Security PIN authorization.
-     */
     public boolean pay(double amount, int pin) {
         if (String.valueOf(pin).length() != 4) {
             System.err.println("Card Authorization Failed: Invalid PIN length.");

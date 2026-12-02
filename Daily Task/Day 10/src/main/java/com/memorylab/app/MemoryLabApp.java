@@ -12,11 +12,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Day 10 JVM Memory Lab Orchestrator.
- * Spawns isolated child JVMs with exact -Xss, -Xmx64m, and -Xlog:gc flags
- * and formats all observed results into structured tables.
- */
 public class MemoryLabApp {
 
     public static void main(String[] args) throws Exception {

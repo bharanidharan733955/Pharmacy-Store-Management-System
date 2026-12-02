@@ -10,9 +10,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Standalone JUnit 5 reflection runner for Day 11 Prompt & Review Drill tests.
- */
 public class TestRunner {
 
     public static void main(String[] args) {

@@ -22,9 +22,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("Day 7 — Library Waitlist Collections Lab Tests")
 public class LibraryCollectionsTest {
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // TEST GROUP 1: ArrayList Catalogue + LinkedHashSet De-duplication
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("1. ArrayList Catalogue & LinkedHashSet De-Dup")
     class CatalogueTests {
@@ -51,7 +48,7 @@ public class LibraryCollectionsTest {
         @Test
         @DisplayName("1b. LinkedHashSet rejects duplicate ISBNs")
         void testLinkedHashSetDeduplication() {
-            // Attempt to add a duplicate ISBN
+
             boolean result = catalogue.addBook(new Book("ISBN-001", "Java Basics DUPLICATE", "Other", "CS", 2022, 10));
 
             assertFalse(result, "LinkedHashSet.add() should return false for duplicate ISBN");
@@ -73,10 +70,10 @@ public class LibraryCollectionsTest {
         @DisplayName("1d. Bulk add skips duplicates and counts unique additions")
         void testBulkAddWithDuplicates() {
             List<Book> booksWithDuplicates = List.of(
-                    new Book("ISBN-001", "Dup 1", "A", "CS", 2020, 1), // duplicate
-                    new Book("ISBN-004", "New Book 1", "D", "CS", 2022, 2), // new
-                    new Book("ISBN-002", "Dup 2", "B", "CS", 2019, 1), // duplicate
-                    new Book("ISBN-005", "New Book 2", "E", "CS", 2023, 3)  // new
+                    new Book("ISBN-001", "Dup 1", "A", "CS", 2020, 1),
+                    new Book("ISBN-004", "New Book 1", "D", "CS", 2022, 2),
+                    new Book("ISBN-002", "Dup 2", "B", "CS", 2019, 1),
+                    new Book("ISBN-005", "New Book 2", "E", "CS", 2023, 3)
             );
 
             int added = catalogue.addBooks(booksWithDuplicates);
@@ -93,9 +90,6 @@ public class LibraryCollectionsTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // TEST GROUP 2: ArrayDeque FIFO Waitlist
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("2. ArrayDeque FIFO Waitlist")
     class ArrayDequeTests {
@@ -135,9 +129,6 @@ public class LibraryCollectionsTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // TEST GROUP 3: PriorityQueue Faculty-First Waitlist
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("3. PriorityQueue Faculty-First Waitlist")
     class PriorityQueueTests {
@@ -154,10 +145,9 @@ public class LibraryCollectionsTest {
         void testFacultyFirstPriority() {
             LocalDateTime base = LocalDateTime.of(2026, 10, 12, 9, 0);
 
-            // Student arrives FIRST at 9:01
             waitlistService.addToPriorityWaitlist(
                     new WaitlistRequest("W1", "P1", "Alice Student", PatronType.STUDENT, "ISBN-X", "Book X", base.plusMinutes(1)));
-            // Faculty arrives SECOND at 9:05
+
             waitlistService.addToPriorityWaitlist(
                     new WaitlistRequest("W2", "P2", "Dr. Faculty", PatronType.FACULTY, "ISBN-X", "Book X", base.plusMinutes(5)));
 
@@ -198,9 +188,6 @@ public class LibraryCollectionsTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // TEST GROUP 4: Iterator.remove for Overdue Items
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("4. Iterator.remove() — Overdue Item Purging")
     class IteratorRemoveTests {
@@ -216,13 +203,13 @@ public class LibraryCollectionsTest {
         @Test
         @DisplayName("4a. Iterator.remove correctly purges overdue records")
         void testPurgeOverdueItems() {
-            // Overdue loan: borrowed 20 days ago with 14-day loan period
+
             borrowService.addLoan(new BorrowRecord("BR-1", "P1", "Alice", PatronType.STUDENT,
                     "ISBN-1", "Book 1", today.minusDays(20), 14));
-            // Active loan: borrowed 5 days ago with 14-day loan period
+
             borrowService.addLoan(new BorrowRecord("BR-2", "P2", "Bob", PatronType.STUDENT,
                     "ISBN-2", "Book 2", today.minusDays(5), 14));
-            // Overdue loan: borrowed 30 days ago
+
             borrowService.addLoan(new BorrowRecord("BR-3", "P3", "Charlie", PatronType.STUDENT,
                     "ISBN-3", "Book 3", today.minusDays(30), 14));
 
@@ -263,7 +250,7 @@ public class LibraryCollectionsTest {
             assertThrows(ConcurrentModificationException.class, () -> {
                 for (String item : items) {
                     if (item.equals("b")) {
-                        items.remove(item); // WRONG! Triggers CME
+                        items.remove(item);
                     }
                 }
             }, "for-each + list.remove() must throw ConcurrentModificationException");
@@ -274,13 +261,12 @@ public class LibraryCollectionsTest {
         void testIteratorRemoveIsSafe() {
             List<String> items = new ArrayList<>(List.of("a", "b", "c", "d"));
 
-            // This must NOT throw
             assertDoesNotThrow(() -> {
                 Iterator<String> it = items.iterator();
                 while (it.hasNext()) {
                     String item = it.next();
                     if (item.equals("b")) {
-                        it.remove(); // CORRECT! Safe removal
+                        it.remove();
                     }
                 }
             });
@@ -290,9 +276,6 @@ public class LibraryCollectionsTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // TEST GROUP 5: ArrayList vs LinkedList Benchmark
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("5. ArrayList vs LinkedList Benchmark")
     class BenchmarkTests {
@@ -312,7 +295,6 @@ public class LibraryCollectionsTest {
             ListPerformanceBenchmark benchmark = new ListPerformanceBenchmark();
             List<ListPerformanceBenchmark.BenchmarkResult> results = benchmark.runFullBenchmark(10_000);
 
-            // Random get(i) results are at index 6 (ArrayList) and 7 (LinkedList)
             ListPerformanceBenchmark.BenchmarkResult arrayListGet = results.get(6);
             ListPerformanceBenchmark.BenchmarkResult linkedListGet = results.get(7);
 

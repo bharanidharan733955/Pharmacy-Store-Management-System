@@ -2,10 +2,6 @@ package com.library.model;
 
 import java.util.Objects;
 
-/**
- * Represents a book in the library catalogue.
- * Equality is based on ISBN so that LinkedHashSet de-duplication works correctly.
- */
 public class Book {
     private final String isbn;
     private final String title;
@@ -71,9 +67,6 @@ public class Book {
         }
     }
 
-    /**
-     * Equality based on ISBN for LinkedHashSet de-duplication.
-     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

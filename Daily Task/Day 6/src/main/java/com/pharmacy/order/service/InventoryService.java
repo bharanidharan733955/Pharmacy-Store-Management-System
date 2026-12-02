@@ -8,10 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Service managing medicine stock levels in the warehouse.
- * Demonstrates stock reservation and chained exceptions when warehouse backend sync fails.
- */
 public class InventoryService {
     private final Map<String, Medicine> inventory = new ConcurrentHashMap<>();
     private boolean simulateWarehouseSyncFailure = false;
@@ -28,22 +24,15 @@ public class InventoryService {
         this.simulateWarehouseSyncFailure = simulate;
     }
 
-    /**
-     * Checks stock and reserves items.
-     *
-     * @param medicineId        the medicine identifier
-     * @param requestedQuantity quantity to reserve
-     * @throws InsufficientStockException if inventory is insufficient or warehouse sync fails (chained cause)
-     */
     public synchronized void checkAndReserveStock(String medicineId, int requestedQuantity)
             throws InsufficientStockException {
-        // 1. Check for simulated low-level infrastructure/sync failure (Chained Cause demonstration)
+
         if (simulateWarehouseSyncFailure || medicineId.startsWith("ERR_SYNC_")) {
             InventorySyncException syncCause = new InventorySyncException(
                     "Database connection timed out after 3000ms while locking SKU " + medicineId,
                     "WAREHOUSE_CLUSTER_NODE_04"
             );
-            // Chain the low-level sync error inside a checked InsufficientStockException
+
             throw new InsufficientStockException(
                     medicineId,
                     inventory.containsKey(medicineId) ? inventory.get(medicineId).getName() : "Unknown SKU",
@@ -54,7 +43,6 @@ public class InventoryService {
             );
         }
 
-        // 2. Lookup medicine in catalog
         Medicine medicine = inventory.get(medicineId);
         if (medicine == null) {
             throw new InsufficientStockException(
@@ -65,7 +53,6 @@ public class InventoryService {
             );
         }
 
-        // 3. Check available stock
         int currentStock = medicine.getStockQuantity();
         if (requestedQuantity > currentStock) {
             throw new InsufficientStockException(
@@ -76,13 +63,9 @@ public class InventoryService {
             );
         }
 
-        // 4. Atomically reserve
         medicine.reduceStock(requestedQuantity);
     }
 
-    /**
-     * Releases reserved stock in case of transaction rollbacks.
-     */
     public synchronized void releaseStock(String medicineId, int quantity) {
         Medicine medicine = inventory.get(medicineId);
         if (medicine != null) {

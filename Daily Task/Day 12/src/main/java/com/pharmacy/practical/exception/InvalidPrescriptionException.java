@@ -1,8 +1,5 @@
 package com.pharmacy.practical.exception;
 
-/**
- * Thrown when a scheduled (Rx) medicine is billed without a valid prescription reference.
- */
 public class InvalidPrescriptionException extends PharmacyBusinessException {
 
     private final String medicineId;
@@ -18,4 +15,3 @@ public class InvalidPrescriptionException extends PharmacyBusinessException {
         return medicineId;
     }
 }
-

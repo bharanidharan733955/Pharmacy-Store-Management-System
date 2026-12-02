@@ -2,9 +2,6 @@ package com.toolkit.generic;
 
 import java.util.Objects;
 
-/**
- * Immutable generic key-value Pair<K, V>.
- */
 public final class Pair<K, V> {
 
     private final K key;
@@ -27,9 +24,6 @@ public final class Pair<K, V> {
         return value;
     }
 
-    /**
-     * Returns a new Pair with key and value swapped.
-     */
     public Pair<V, K> swap() {
         return new Pair<>(value, key);
     }

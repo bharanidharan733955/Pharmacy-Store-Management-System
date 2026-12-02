@@ -3,9 +3,6 @@ package com.memorylab.experiments;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Benchmarks O(N^2) String += concatenation against O(N) StringBuilder.append().
- */
 public final class StringConcatBenchmark {
 
     public record BenchmarkRow(int iterations, double stringPlusMs, double stringBuilderMs,
@@ -13,7 +10,7 @@ public final class StringConcatBenchmark {
     }
 
     public List<BenchmarkRow> runSuite(int... iterationCounts) {
-        // Warm up JIT briefly before measuring
+
         concatWithPlus(1_000);
         concatWithBuilder(1_000);
 

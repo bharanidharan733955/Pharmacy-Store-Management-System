@@ -11,7 +11,7 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("Day 8 — Employee Directory Masterclass Unit Tests")
+@DisplayName("Day 8 — Employee Directory Lab Unit Tests")
 public class EmployeeDirectoryTest {
 
     private EmployeeDirectoryService service;
@@ -28,9 +28,6 @@ public class EmployeeDirectoryTest {
         service.addEmployee(new Employee(115, "David Rodriguez", "Logistics", "Cold-Chain Manager", 95000.0, 8));
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 1: HASHMAP LOOKUP & OPERATIONS
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("1. HashMap Lookup & Directory Operations")
     class HashMapLookupTests {
@@ -82,9 +79,6 @@ public class EmployeeDirectoryTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 2: FREQUENCY COUNT WITH Map.merge()
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("2. Frequency Count & Aggregation with Map.merge()")
     class MergeFrequencyTests {
@@ -116,11 +110,10 @@ public class EmployeeDirectoryTest {
         void testPayrollAggregationWithMerge() {
             Map<String, Double> payroll = service.aggregatePayrollByDepartmentUsingMerge();
 
-            // Pharmacy: Alice (158000) + Sarah (112000) = 270000
             assertEquals(270000.0, payroll.get("Pharmacy"), 0.001);
-            // R&D: Marcus (145000) + Lucas (125000) = 270000
+
             assertEquals(270000.0, payroll.get("R&D"), 0.001);
-            // Finance: James (125000)
+
             assertEquals(125000.0, payroll.get("Finance"), 0.001);
         }
 
@@ -133,9 +126,6 @@ public class EmployeeDirectoryTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 3: TREEMAP DEPARTMENT REPORT
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("3. TreeMap Department Report (NavigableMap)")
     class TreeMapReportTests {
@@ -181,9 +171,6 @@ public class EmployeeDirectoryTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 4: COMPARABLE BY ID (NATURAL ORDERING)
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("4. Comparable by ID (Natural Ordering)")
     class ComparableTests {
@@ -227,26 +214,19 @@ public class EmployeeDirectoryTest {
             Employee e3 = new Employee(103, "Charlie", "Dept", "Role", 100.0, 1);
             Employee e1Clone = new Employee(101, "Alice Clone", "OtherDept", "OtherRole", 200.0, 5);
 
-            // Reflexive
             assertEquals(0, e1.compareTo(e1));
 
-            // Antisymmetric: sgn(x.compareTo(y)) == -sgn(y.compareTo(x))
             assertEquals(Integer.signum(e1.compareTo(e2)), -Integer.signum(e2.compareTo(e1)));
 
-            // Transitive: e1 < e2 and e2 < e3 => e1 < e3
             assertTrue(e1.compareTo(e2) < 0);
             assertTrue(e2.compareTo(e3) < 0);
             assertTrue(e1.compareTo(e3) < 0);
 
-            // Consistency with equals: compareTo == 0 <=> equals == true
             assertEquals(0, e1.compareTo(e1Clone));
             assertEquals(e1, e1Clone);
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 5: TOP-5 SALARY COMPARATOR CHAIN
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("5. Top-5 Salary Comparator Chain")
     class ComparatorChainTests {
@@ -257,11 +237,11 @@ public class EmployeeDirectoryTest {
             List<Employee> top5 = service.getTopEarners(5);
 
             assertEquals(5, top5.size());
-            assertEquals(158000.0, top5.get(0).getSalary(), 0.001); // Alice
-            assertEquals(145000.0, top5.get(1).getSalary(), 0.001); // Marcus
-            assertEquals(125000.0, top5.get(2).getSalary(), 0.001); // Tie
-            assertEquals(125000.0, top5.get(3).getSalary(), 0.001); // Tie
-            assertEquals(125000.0, top5.get(4).getSalary(), 0.001); // Tie
+            assertEquals(158000.0, top5.get(0).getSalary(), 0.001);
+            assertEquals(145000.0, top5.get(1).getSalary(), 0.001);
+            assertEquals(125000.0, top5.get(2).getSalary(), 0.001);
+            assertEquals(125000.0, top5.get(3).getSalary(), 0.001);
+            assertEquals(125000.0, top5.get(4).getSalary(), 0.001);
         }
 
         @Test
@@ -269,9 +249,6 @@ public class EmployeeDirectoryTest {
         void testSalaryTieBreaker() {
             List<Employee> top5 = service.getTopEarners(5);
 
-            // Employees with $125,000 salary: Amira Hassan, James Patel, Lucas Meyer
-            // Chained comparator tie-breaker is Name (ASC):
-            // "Amira Hassan" < "James Patel" < "Lucas Meyer"
             assertEquals("Amira Hassan", top5.get(2).getName());
             assertEquals("James Patel", top5.get(3).getName());
             assertEquals("Lucas Meyer", top5.get(4).getName());
@@ -294,9 +271,6 @@ public class EmployeeDirectoryTest {
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════════════
-    // GROUP 6: MISSING-HASHCODE BUG DEMO AND FIX
-    // ═══════════════════════════════════════════════════════════════════════════
     @Nested
     @DisplayName("6. Missing-hashCode Bug Demo & Fix")
     class HashCodeBugTests {

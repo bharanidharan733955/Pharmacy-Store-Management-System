@@ -2,9 +2,6 @@ package com.payment.model;
 
 import com.payment.service.Refundable;
 
-/**
- * Concrete UpiPayment class extending Payment and implementing Refundable interface.
- */
 public class UpiPayment extends Payment implements Refundable {
     private final String upiId;
     private String transactionRefNo;
@@ -28,9 +25,6 @@ public class UpiPayment extends Payment implements Refundable {
         return true;
     }
 
-    /**
-     * Overloaded pay method for UPI Recurring Auto-Pay Mandate.
-     */
     public boolean pay(double amount, String mandateId, boolean isAutoPay) {
         if (isAutoPay) {
             System.out.println("Processing UPI Recurring Auto-Pay Mandate [" + mandateId + "] for amount: ₹" + amount);

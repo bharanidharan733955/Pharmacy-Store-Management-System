@@ -10,10 +10,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Standalone test runner for Day 7 Library Collections tests.
- * Executes all nested test classes without requiring Maven CLI.
- */
 public class TestRunner {
 
     public static void main(String[] args) {
@@ -26,7 +22,6 @@ public class TestRunner {
 
         Class<?> outerClass = LibraryCollectionsTest.class;
 
-        // Iterate over nested test classes (@Nested)
         for (Class<?> nestedClass : outerClass.getDeclaredClasses()) {
             if (!nestedClass.isAnnotationPresent(Nested.class)) continue;
 
@@ -55,7 +50,7 @@ public class TestRunner {
                 }
 
                 try {
-                    // Nested classes require an enclosing instance
+
                     Object outerInstance = outerClass.getDeclaredConstructor().newInstance();
                     var nestedCtor = nestedClass.getDeclaredConstructor(outerClass);
                     nestedCtor.setAccessible(true);
@@ -71,8 +66,8 @@ public class TestRunner {
                     totalPassed++;
                 } catch (Throwable t) {
                     Throwable cause = t.getCause() != null ? t.getCause() : t;
-                    // Check if it's an expected assertion (assertThrows wrapping)
-                    System.err.printf("  ❌ FAILED: %s%n", testName);
+
+                    System.err.printf("  [FAILED] %s%n", testName);
                     cause.printStackTrace(System.err);
                     totalFailed++;
                 }

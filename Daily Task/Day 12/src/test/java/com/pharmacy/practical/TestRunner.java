@@ -11,9 +11,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Standalone JUnit 5 reflection runner requiring only junit-jupiter-api on the classpath.
- */
 public class TestRunner {
 
     public static void main(String[] args) {
@@ -97,4 +94,3 @@ public class TestRunner {
         }
     }
 }
-

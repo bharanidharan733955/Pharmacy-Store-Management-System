@@ -3,12 +3,9 @@ package com.memorylab.experiments;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Triggers OutOfMemoryError by retaining 1 MB byte[] chunks in heap until exhaustion.
- */
 public final class HeapOomExperiment {
 
-    public static final int CHUNK_SIZE_BYTES = 1024 * 1024; // 1 MiB
+    public static final int CHUNK_SIZE_BYTES = 1024 * 1024;
 
     public record Result(long maxHeapMb, int chunksAllocated, long allocatedMb, String errorMessage) {
     }
@@ -23,7 +20,7 @@ public final class HeapOomExperiment {
             }
         } catch (OutOfMemoryError err) {
             int allocatedCount = retainedChunks.size();
-            retainedChunks.clear(); // Release heap immediately so reporting succeeds safely
+            retainedChunks.clear();
             return new Result(
                     maxHeapMb,
                     allocatedCount,

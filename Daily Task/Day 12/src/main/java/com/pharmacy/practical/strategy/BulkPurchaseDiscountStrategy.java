@@ -1,8 +1,5 @@
 package com.pharmacy.practical.strategy;
 
-/**
- * Applies a 12% bulk discount when total units in a single invoice reach 10 or more.
- */
 public class BulkPurchaseDiscountStrategy implements DiscountStrategy {
 
     private static final int MIN_BULK_UNITS = 10;
@@ -21,4 +18,3 @@ public class BulkPurchaseDiscountStrategy implements DiscountStrategy {
         return "Bulk Purchase (12% on >=10 units)";
     }
 }
-

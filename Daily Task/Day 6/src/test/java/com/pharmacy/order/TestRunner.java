@@ -9,10 +9,6 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Standalone runner for Day 6 JUnit 5 tests.
- * Runs tests directly without requiring maven CLI installed.
- */
 public class TestRunner {
 
     public static void main(String[] args) {
@@ -53,7 +49,7 @@ public class TestRunner {
                 System.out.printf("  PASSED: %s%n", testName);
                 passed++;
             } catch (Throwable t) {
-                System.err.printf("❌ FAILED: %s%n", testName);
+                System.err.printf("[FAILED] %s%n", testName);
                 Throwable cause = t.getCause() != null ? t.getCause() : t;
                 cause.printStackTrace(System.err);
                 failed++;

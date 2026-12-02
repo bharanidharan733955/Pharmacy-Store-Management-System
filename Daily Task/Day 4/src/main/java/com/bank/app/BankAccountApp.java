@@ -7,14 +7,6 @@ import com.bank.service.InsufficientBalanceException;
 
 import java.util.Scanner;
 
-/**
- * Console application demonstrating:
- * 1. 3 Chained Constructors & Default Parameter Handling
- * 2. Static Counter tracking across account instantiations
- * 3. Object Equality & HashCode comparison
- * 4. Planted Bug Simulation & Hot Code Replace Debug Lab
- * 5. Interactive Banking Console
- */
 public class BankAccountApp {
 
     private static final BankAccountService service = new BankAccountService();
@@ -28,33 +20,27 @@ public class BankAccountApp {
         runInteractiveMenu();
     }
 
-    /**
-     * Executes automated feature demonstrations required for Day 4.
-     */
     private static void runDemonstrations() {
         System.out.println("\n--- 1. DEMONSTRATING 3 CHAINED CONSTRUCTORS & STATIC COUNTER ---");
-        // Constructor 1: Only name (Defaults to balance ₹1000.00, type SAVINGS)
+
         BankAccount acc1 = service.createAccount("Alice Smith");
         System.out.println("Created Acc 1 [Constructor 1]: " + acc1);
 
-        // Constructor 2: Name + Custom Balance (Defaults to type SAVINGS)
         BankAccount acc2 = service.createAccount("Bob Jones", 5000.00);
         System.out.println("Created Acc 2 [Constructor 2]: " + acc2);
 
-        // Constructor 3: Name + Custom Balance + Custom Type
         BankAccount acc3 = service.createAccount("Charlie Brown", 15000.00, "CURRENT");
         System.out.println("Created Acc 3 [Constructor 3]: " + acc3);
 
         System.out.println("\n[Static Counter Check] Total Bank Accounts Created: " + BankAccount.getTotalAccounts());
 
         System.out.println("\n--- 2. DEMONSTRATING EQUALS() AND HASHCODE() ---");
-        // Creating another object reference with same details
+
         BankAccount acc1Duplicate = new BankAccount("Alice Smith", 1000.00, "SAVINGS");
         System.out.println("Acc 1 Details: " + acc1);
         System.out.println("Acc 1 Copy Details (New instance, new acc number): " + acc1Duplicate);
         System.out.println("acc1.equals(acc1Duplicate)? " + acc1.equals(acc1Duplicate) + " (Different Account Numbers)");
 
-        // Self equality
         System.out.println("acc1.equals(acc1)? " + acc1.equals(acc1) + " (Same Object Identity)");
         System.out.println("acc1.hashCode(): " + acc1.hashCode());
 
@@ -62,9 +48,6 @@ public class BankAccountApp {
         simulatePlantedBugDemo(acc2);
     }
 
-    /**
-     * Simulates the planted bug behavior for educational / debugging lab output.
-     */
     private static void simulatePlantedBugDemo(BankAccount account) {
         double startingBalance = account.getBalance();
         double withdrawAmount = 1500.00;
@@ -72,7 +55,6 @@ public class BankAccountApp {
         System.out.println("Starting Balance: ₹" + startingBalance);
         System.out.println("Attempting Withdrawal of: ₹" + withdrawAmount);
 
-        // Demonstrate standard corrected method vs bug method
         System.out.println("\n[Correct Behavior Execution]");
         account.withdraw(withdrawAmount);
         System.out.println("Balance after correct withdrawal: ₹" + account.getBalance());
@@ -82,9 +64,8 @@ public class BankAccountApp {
         double balanceWithBug = account.withdrawWithPlantedBug(withdrawAmount);
         System.out.println("BUG ALERT! Balance increased to: ₹" + balanceWithBug + " (Expected reduction)");
 
-        // Undo bug addition for interactive menu consistency
         account.withdraw(withdrawAmount);
-        account.withdraw(withdrawAmount); // Realign balance
+        account.withdraw(withdrawAmount);
         System.out.println("Re-aligned Balance: ₹" + account.getBalance());
 
         System.out.println("\n[Debug Tip]: To practice live Hot Code Replace (HCR):");
@@ -94,9 +75,6 @@ public class BankAccountApp {
         System.out.println(" 4. Perform live code change and trigger Hot Code Replace in your IDE!");
     }
 
-    /**
-     * Interactive console menu driving bank transactions.
-     */
     private static void runInteractiveMenu() {
         Scanner scanner = new Scanner(System.in);
         boolean running = true;

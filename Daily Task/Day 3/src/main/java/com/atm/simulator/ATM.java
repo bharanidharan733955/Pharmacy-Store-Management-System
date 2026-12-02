@@ -71,7 +71,7 @@ public class ATM {
                     System.out.println("Invalid PIN format. Attempts remaining: " + remaining + "\n");
                 } else {
                     System.out.println("Account locked. Too many failed attempts.");
-                    break; // break when max attempts reached
+                    break;
                 }
                 continue;
             }
@@ -79,7 +79,7 @@ public class ATM {
             if (enteredPin == DEMO_PIN) {
                 authenticated = true;
                 System.out.println("Access granted.");
-                break; // break when correct PIN entered
+                break;
             } else {
                 attempts++;
                 int remaining = MAX_PIN_ATTEMPTS - attempts;
@@ -87,7 +87,7 @@ public class ATM {
                     System.out.println("Invalid PIN. Attempts remaining: " + remaining + "\n");
                 } else {
                     System.out.println("Account locked. Too many failed attempts.");
-                    break; // break when max attempts reached
+                    break;
                 }
             }
         }
@@ -134,7 +134,7 @@ public class ATM {
         if (transactions.isEmpty()) {
             System.out.println("No transactions recorded.");
         } else {
-            // Enhanced-for loop requirement
+
             for (Transaction transaction : transactions) {
                 System.out.println(transaction);
             }
@@ -167,12 +167,12 @@ public class ATM {
                 choice = Integer.parseInt(input);
             } catch (NumberFormatException e) {
                 System.out.println("Invalid input. Please enter a valid number (1-5).");
-                continue; // Meaningful use of continue
+                continue;
             }
 
             if (choice < 1 || choice > 5) {
                 System.out.println("Invalid choice. Please select an option between 1 and 5.");
-                continue; // Meaningful use of continue
+                continue;
             }
 
             switch (choice) {
@@ -187,12 +187,12 @@ public class ATM {
                         double depAmount = Double.parseDouble(depInput);
                         if (depAmount <= 0) {
                             System.out.println("Invalid deposit amount. Amount must be greater than 0.");
-                            continue; // Meaningful use of continue
+                            continue;
                         }
                         deposit(depAmount);
                     } catch (NumberFormatException e) {
                         System.out.println("Invalid amount entered. Please enter a valid numeric value.");
-                        continue; // Meaningful use of continue
+                        continue;
                     }
                     break;
 
@@ -203,12 +203,12 @@ public class ATM {
                         double withAmount = Double.parseDouble(withInput);
                         if (withAmount <= 0) {
                             System.out.println("Invalid withdrawal amount. Amount must be greater than 0.");
-                            continue; // Meaningful use of continue
+                            continue;
                         }
                         withdraw(withAmount);
                     } catch (NumberFormatException e) {
                         System.out.println("Invalid amount entered. Please enter a valid numeric value.");
-                        continue; // Meaningful use of continue
+                        continue;
                     }
                     break;
 
@@ -223,7 +223,7 @@ public class ATM {
 
                 default:
                     System.out.println("Invalid choice.");
-                    continue; // Meaningful use of continue
+                    continue;
             }
 
         } while (choice != 5);

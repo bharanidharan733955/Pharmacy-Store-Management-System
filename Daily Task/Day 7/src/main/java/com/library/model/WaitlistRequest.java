@@ -3,10 +3,6 @@ package com.library.model;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/**
- * Represents a waitlist request for a book that is currently unavailable.
- * Implements Comparable for PriorityQueue ordering: faculty-first, then by request time.
- */
 public class WaitlistRequest implements Comparable<WaitlistRequest> {
     private final String requestId;
     private final String patronId;
@@ -67,10 +63,6 @@ public class WaitlistRequest implements Comparable<WaitlistRequest> {
         return requestTime;
     }
 
-    /**
-     * Natural ordering for PriorityQueue: lower priority level comes first (Faculty=1 before Student=3).
-     * On ties, earlier request time wins (FIFO within same priority).
-     */
     @Override
     public int compareTo(WaitlistRequest other) {
         int priorityCompare = Integer.compare(this.patronType.getPriorityLevel(), other.patronType.getPriorityLevel());

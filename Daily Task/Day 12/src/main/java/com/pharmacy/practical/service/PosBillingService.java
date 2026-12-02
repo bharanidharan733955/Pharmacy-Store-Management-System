@@ -22,9 +22,6 @@ import java.util.NavigableMap;
 import java.util.PriorityQueue;
 import java.util.TreeMap;
 
-/**
- * Core Flow 2 Service: POS Billing, Prescription Enforcement & Atomic FEFO Stock Dispatch.
- */
 public class PosBillingService {
 
     private final InventoryService inventoryService;
@@ -36,14 +33,6 @@ public class PosBillingService {
         this.auditLogService = auditLogService;
     }
 
-    /**
-     * Executes an atomic multi-item POS checkout:
-     * 1. Consolidates requested quantities per medicine.
-     * 2. Enforces BR-2 (Prescription reference required for scheduled medicines).
-     * 3. Plans FEFO allocations across non-expired batches (BR-1) using a PriorityQueue.
-     * 4. Commits batch deductions atomically (or leaves stock untouched on any failure).
-     * 5. Applies polymorphic DiscountStrategy and records guaranteed audit entry in finally.
-     */
     public Invoice processCheckout(String customerName,
                                    List<CartItem> cartItems,
                                    String prescriptionReference,
@@ -60,13 +49,12 @@ public class PosBillingService {
         String auditDetail = "";
 
         try {
-            // Consolidate duplicate medicine rows so stock validation is cumulative
+
             Map<String, Integer> consolidatedCart = new LinkedHashMap<>();
             for (CartItem item : cartItems) {
                 consolidatedCart.merge(item.getMedicineId(), item.getQuantity(), Integer::sum);
             }
 
-            // Phase 1: Validate all rules and build FEFO allocation plan without mutating stock
             List<PlannedLine> plannedLines = new ArrayList<>();
             double subtotal = 0.0;
             int totalUnits = 0;
@@ -77,13 +65,11 @@ public class PosBillingService {
 
                 Medicine medicine = inventoryService.getMedicineOrThrow(medId);
 
-                // Business Rule 2: Scheduled Rx medicines require a non-blank prescription reference
                 if (medicine.isRequiresPrescription()
                         && (prescriptionReference == null || prescriptionReference.trim().isEmpty())) {
                     throw new InvalidPrescriptionException(medicine.getId(), medicine.getName());
                 }
 
-                // Business Rule 1: Eligible non-expired batches ordered by FEFO min-heap
                 PriorityQueue<Batch> fefoQueue = new PriorityQueue<>(inventoryService.getEligibleBatchesByFEFO(medId));
                 int eligibleStock = fefoQueue.stream().mapToInt(Batch::getQuantity).sum();
 
@@ -102,7 +88,6 @@ public class PosBillingService {
                 totalUnits += requestedQty;
             }
 
-            // Phase 2: Commit stock deductions (with rollback safety net)
             List<PlannedDeduction> committedDeductions = new ArrayList<>();
             List<InvoiceLineItem> invoiceLines = new ArrayList<>();
             try {
@@ -178,9 +163,6 @@ public class PosBillingService {
         return invoices.stream().mapToDouble(Invoice::getNetPayable).sum();
     }
 
-    /**
-     * Aggregates total units sold per medicine name in alphabetical order using TreeMap + Map.merge().
-     */
     public NavigableMap<String, Integer> getUnitsSoldByMedicineReport() {
         NavigableMap<String, Integer> report = new TreeMap<>();
         for (Invoice invoice : invoices) {
@@ -197,4 +179,3 @@ public class PosBillingService {
     private record PlannedLine(Medicine medicine, int quantity, List<PlannedDeduction> deductions) {
     }
 }
-

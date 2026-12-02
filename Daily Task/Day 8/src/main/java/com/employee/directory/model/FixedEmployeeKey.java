@@ -2,14 +2,6 @@ package com.employee.directory.model;
 
 import java.util.Objects;
 
-/**
- * Fixed implementation of the employee key that adheres strictly to the
- * {@link Object#equals(Object)} and {@link Object#hashCode()} contract.
- * <p>
- * Contract rule: If {@code a.equals(b)} is true, then {@code a.hashCode() == b.hashCode()}
- * MUST also be true.
- * </p>
- */
 public class FixedEmployeeKey {
 
     private final int employeeId;
@@ -36,10 +28,6 @@ public class FixedEmployeeKey {
         return employeeId == that.employeeId && Objects.equals(departmentCode, that.departmentCode);
     }
 
-    /**
-     * Fixed hashCode implementation using {@link Objects#hash(Object...)}.
-     * Guarantees that equal keys produce identical hash codes.
-     */
     @Override
     public int hashCode() {
         return Objects.hash(employeeId, departmentCode);

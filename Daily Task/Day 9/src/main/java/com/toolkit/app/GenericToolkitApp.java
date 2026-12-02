@@ -14,15 +14,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Day 9 Console Showcase:
- * 1. Pair<K, V> & swap()
- * 2. Box<T extends Number>
- * 3. <T extends Comparable<T>> max()
- * 4. Wildcard Methods (?, ? extends, ? super / PECS)
- * 5. Reading products.csv with try-with-resources
- * 6. Custom AutoCloseable showing LIFO close order & suppressed exceptions
- */
 public class GenericToolkitApp {
 
     public static void main(String[] args) {

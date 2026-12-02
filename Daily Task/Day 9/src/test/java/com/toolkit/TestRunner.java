@@ -9,9 +9,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Standalone reflection runner for JUnit 5 @Nested test suites.
- */
 public class TestRunner {
 
     public static void main(String[] args) {

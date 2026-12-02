@@ -3,10 +3,6 @@ package com.library.model;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Represents a borrowing record for a patron who has checked out a book.
- * Used by Iterator.remove to purge overdue items from the active loans list.
- */
 public class BorrowRecord {
     private final String recordId;
     private final String patronId;
@@ -78,16 +74,10 @@ public class BorrowRecord {
         this.returnDate = LocalDate.now();
     }
 
-    /**
-     * Checks if this borrow record is overdue as of the given reference date.
-     */
     public boolean isOverdue(LocalDate referenceDate) {
         return !returned && referenceDate.isAfter(dueDate);
     }
 
-    /**
-     * Calculates the number of overdue days relative to a reference date.
-     */
     public long getOverdueDays(LocalDate referenceDate) {
         if (!isOverdue(referenceDate)) return 0;
         return java.time.temporal.ChronoUnit.DAYS.between(dueDate, referenceDate);

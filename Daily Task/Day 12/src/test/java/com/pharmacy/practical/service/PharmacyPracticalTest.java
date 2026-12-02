@@ -58,12 +58,11 @@ public class PharmacyPracticalTest {
         inventoryService.registerSupplier(new Supplier("S101", "Apex Pharma", "Rajesh", "9876543210"));
         inventoryService.registerSupplier(new Supplier("S102", "MedLife", "Anitha", "9123456789"));
 
-        // Earliest non-expired batch + later non-expired batch for M101
         inventoryService.seedBatch(new Batch("BAT-EARLY", "M101", "S101", FIXED_TODAY.plusDays(15), 8, 9.00));
         inventoryService.seedBatch(new Batch("BAT-LATER", "M101", "S102", FIXED_TODAY.plusMonths(6), 30, 8.50));
-        // Scheduled Rx medicine batch
+
         inventoryService.seedBatch(new Batch("BAT-RX1", "M102", "S101", FIXED_TODAY.plusMonths(9), 20, 30.00));
-        // Expired-only medicine batch for M103
+
         inventoryService.seedBatch(new Batch("BAT-EXP", "M103", "S102", FIXED_TODAY.minusDays(5), 12, 6.00));
     }
 
@@ -233,7 +232,7 @@ public class PharmacyPracticalTest {
                     List.of(new CartItem("M101", 10), new CartItem("M102", 2)),
                     "RX-550",
                     new BulkPurchaseDiscountStrategy());
-            // Subtotal = 10*15 + 2*45 = 240.00; 12% discount = 28.80; Net = 211.20
+
             assertEquals(240.00, bulkInv.getSubtotal(), 0.001);
             assertEquals(28.80, bulkInv.getDiscountAmount(), 0.001);
             assertEquals(211.20, bulkInv.getNetPayable(), 0.001);
@@ -257,4 +256,3 @@ public class PharmacyPracticalTest {
         }
     }
 }
-

@@ -18,11 +18,6 @@ import java.util.Map;
 import java.util.NavigableMap;
 import java.util.TreeMap;
 
-/**
- * Core Flow 1 Service: Supplier Purchase Intake & FEFO Batch Inventory Management.
- * Manages catalog lookup (HashMap/LinkedHashMap), FEFO ordering (Comparable),
- * safe expired-stock quarantine (Iterator.remove), and category stock aggregation (TreeMap + Map.merge).
- */
 public class InventoryService {
 
     private final Map<String, Medicine> medicines = new LinkedHashMap<>();
@@ -90,10 +85,6 @@ public class InventoryService {
         return supplier;
     }
 
-    /**
-     * Core Flow 1: Records a supplier purchase intake, validates non-expired stock,
-     * creates a tracked Batch, and logs a PurchaseOrder receipt.
-     */
     public PurchaseOrder recordPurchaseIntake(String supplierId, String medicineId, String batchNumber,
                                               int quantity, double unitCost, LocalDate expiryDate)
             throws ExpiredBatchException {
@@ -145,9 +136,6 @@ public class InventoryService {
         }
     }
 
-    /**
-     * Seeds pre-existing batch data (including expired samples for quarantine demos).
-     */
     public void seedBatch(Batch batch) {
         if (batch == null) {
             throw new IllegalArgumentException("Batch must not be null.");
@@ -157,9 +145,6 @@ public class InventoryService {
         activeBatches.add(batch);
     }
 
-    /**
-     * Returns all active batches for a medicine sorted in natural FEFO order.
-     */
     public List<Batch> getBatchesByFEFO(String medicineId) {
         Medicine medicine = getMedicineOrThrow(medicineId);
         List<Batch> result = new ArrayList<>();
@@ -172,9 +157,6 @@ public class InventoryService {
         return Collections.unmodifiableList(result);
     }
 
-    /**
-     * Returns non-expired saleable batches for a medicine sorted in strict FEFO order.
-     */
     public List<Batch> getEligibleBatchesByFEFO(String medicineId) {
         Medicine medicine = getMedicineOrThrow(medicineId);
         LocalDate refDate = today();
@@ -205,9 +187,6 @@ public class InventoryService {
                         && b.isExpired(refDate));
     }
 
-    /**
-     * Returns active non-expired batches expiring within the specified number of days.
-     */
     public List<Batch> getExpiringSoonBatches(int daysThreshold) {
         if (daysThreshold < 0) {
             throw new IllegalArgumentException("Days threshold cannot be negative.");
@@ -223,10 +202,6 @@ public class InventoryService {
         return Collections.unmodifiableList(soon);
     }
 
-    /**
-     * Safely removes expired batches from active stock using Iterator.remove()
-     * and transfers them into the quarantined registry for supplier returns.
-     */
     public List<Batch> quarantineExpiredBatches() {
         LocalDate refDate = today();
         List<Batch> newlyQuarantined = new ArrayList<>();
@@ -250,10 +225,6 @@ public class InventoryService {
         }
     }
 
-    /**
-     * Uses TreeMap + Map.merge() to produce an alphabetically sorted summary
-     * of non-expired saleable units by medicine category.
-     */
     public NavigableMap<String, Integer> getCategorySaleableStockReport() {
         LocalDate refDate = today();
         NavigableMap<String, Integer> summary = new TreeMap<>();
@@ -293,4 +264,3 @@ public class InventoryService {
         return Collections.unmodifiableList(purchaseOrders);
     }
 }
-

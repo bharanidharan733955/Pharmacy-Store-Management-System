@@ -4,9 +4,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Value model encapsulating aggregated department analytics for TreeMap reports.
- */
 public class DepartmentAnalytics {
 
     private final String departmentName;
@@ -30,9 +27,6 @@ public class DepartmentAnalytics {
         this.members = new ArrayList<>();
     }
 
-    /**
-     * Adds an employee to this department aggregation and recalculates statistics.
-     */
     public void addEmployee(Employee emp) {
         if (emp == null) return;
         members.add(emp);

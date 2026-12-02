@@ -1,8 +1,5 @@
 package com.pharmacy.practical.strategy;
 
-/**
- * Standard retail billing with no discount applied.
- */
 public class NoDiscountStrategy implements DiscountStrategy {
 
     @Override
@@ -15,4 +12,3 @@ public class NoDiscountStrategy implements DiscountStrategy {
         return "Standard Retail (0%)";
     }
 }
-

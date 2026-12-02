@@ -1,12 +1,5 @@
 package com.pharmacy.order.exception;
 
-/**
- * Custom checked exception indicating that an item's requested quantity
- * exceeds the available warehouse inventory.
- * <p>
- * Being a checked exception, callers must either handle this explicitly
- * or declare it in their {@code throws} clause.
- */
 public class InsufficientStockException extends Exception {
     private final String medicineId;
     private final String medicineName;

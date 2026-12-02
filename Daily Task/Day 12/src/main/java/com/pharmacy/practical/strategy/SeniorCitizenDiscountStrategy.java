@@ -1,8 +1,5 @@
 package com.pharmacy.practical.strategy;
 
-/**
- * Applies a 10% senior citizen welfare discount on the invoice subtotal.
- */
 public class SeniorCitizenDiscountStrategy implements DiscountStrategy {
 
     private static final double RATE = 0.10;
@@ -17,4 +14,3 @@ public class SeniorCitizenDiscountStrategy implements DiscountStrategy {
         return "Senior Citizen (10%)";
     }
 }
-
