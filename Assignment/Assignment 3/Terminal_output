@@ -1,0 +1,81 @@
+> git init -b main
+Initialized empty Git repository in C:/Users/bhara/OneDrive/Desktop/student record application/.git/
+
+> git add README.md
+> git commit -m "Initial commit: Add README.md"
+[main (root-commit) af4669f] Initial commit: Add README.md
+ 1 file changed, 12 insertions(+)
+ create mode 100644 README.md
+
+> git checkout -b feature/student-model
+Switched to a new branch 'feature/student-model'
+
+> git add src/main/java/com/studentrecord/Student.java
+> git commit -m "Add Student model class"
+[feature/student-model d17bebc] Add Student model class
+ 1 file changed, 33 insertions(+)
+ create mode 100644 src/main/java/com/studentrecord/Student.java
+
+> git checkout main
+Switched to branch 'main'
+
+> git merge --no-ff feature/student-model -m "Merge feature/student-model into main"
+Merge made by the 'ort' strategy.
+ src/main/java/com/studentrecord/Student.java | 33 ++++++++++++++++++++++++++++
+ 1 file changed, 33 insertions(+)
+ create mode 100644 src/main/java/com/studentrecord/Student.java
+
+> git checkout -b branch-a
+Switched to a new branch 'branch-a'
+
+> git add README.md
+> git commit -m "Update features in branch-a"
+[branch-a 6a5e66a] Update features in branch-a
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+> git checkout main
+Switched to branch 'main'
+
+> git checkout -b branch-b
+Switched to a new branch 'branch-b'
+
+> git add README.md
+> git commit -m "Update features in branch-b"
+[branch-b a1c14a3] Update features in branch-b
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+> git checkout main
+Switched to branch 'main'
+
+> git merge branch-a
+Updating 64225a5..6a5e66a
+Fast-forward
+ README.md | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+> git merge branch-b
+Auto-merging README.md
+CONFLICT (content): Merge conflict in README.md
+Automatic merge failed; fix conflicts and then commit the result.
+
+> git add README.md
+> git commit -m "Resolve merge conflict in README.md between branch-a and branch-b"
+[main b0550f0] Resolve merge conflict in README.md between branch-a and branch-b
+
+> git add .gitignore
+> git commit -m "Add .gitignore for Java/Maven project"
+[main fd6809d] Add .gitignore for Java/Maven project
+ 1 file changed, 39 insertions(+)
+ create mode 100644 .gitignore
+
+> git remote set-url origin https://github.com/bharanidharan733955/student-record-application.git
+> git push -u origin --all
+branch 'branch-a' set up to track 'origin/branch-a'.
+branch 'branch-b' set up to track 'origin/branch-b'.
+branch 'feature/student-model' set up to track 'origin/feature/student-model'.
+branch 'main' set up to track 'origin/main'.
+To https://github.com/bharanidharan733955/student-record-application.git
+ * [new branch]      branch-a -> branch-a
+ * [new branch]      branch-b -> branch-b
+ * [new branch]      feature/student-model -> feature/student-model
+ * [new branch]      main -> main
