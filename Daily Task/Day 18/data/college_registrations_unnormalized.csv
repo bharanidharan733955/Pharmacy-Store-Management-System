@@ -1,0 +1,5 @@
+reg_id,student_id,student_name,student_email,dept_code,dept_name,dept_hod,course_codes,course_titles,credits,faculty_ids,faculty_names,faculty_emails,course_fees,semester,total_fee_paid
+REG-101,STU-01,Aarav Sharma,aarav@college.edu,CSE,Computer Science,Dr. Kulkarni,"CS201, CS204","Data Structures, DBMS","4, 4","FAC-11, FAC-14","Prof. Rao, Prof. Mehta","rao@college.edu, mehta@college.edu","15000, 18000",Fall-2026,33000
+REG-102,STU-02,Diya Nair,diya@college.edu,ECE,Electronics,Dr. Iyer,"EC101, CS201","Digital Logic, Data Structures","3, 4","FAC-22, FAC-11","Prof. Nair, Prof. Rao","nair@college.edu, rao@college.edu","12000, 15000",Fall-2026,27000
+REG-103,STU-03,Rohan Verma,rohan@college.edu,CSE,Computer Science,Dr. Kulkarni,"CS204, CS301","DBMS, Operating Systems","4, 4","FAC-14, FAC-18","Prof. Mehta, Prof. Kapoor","mehta@college.edu, kapoor@college.edu","18000, 17500",Fall-2026,35500
+REG-104,STU-04,Sneha Iyer,sneha@college.edu,IT,Information Technology,Dr. Menon,"IT202, CS201","Web Engineering, Data Structures","3, 4","FAC-31, FAC-11","Prof. Das, Prof. Rao","das@college.edu, rao@college.edu","14000, 15000",Fall-2026,29000
