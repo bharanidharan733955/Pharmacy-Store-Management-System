@@ -10,6 +10,8 @@ import { MedicinesPage } from './pages/MedicinesPage';
 import { SuppliersPage } from './pages/SuppliersPage';
 import { PurchasesPage } from './pages/PurchasesPage';
 import { InvoicesPage } from './pages/InvoicesPage';
+import { ExpiryManagementPage } from './pages/ExpiryManagementPage';
+import { ReportsPage } from './pages/ReportsPage';
 import { ShieldAlert } from 'lucide-react';
 
 function DashboardRouter() {
@@ -96,10 +98,32 @@ function DashboardRouter() {
       return <SuppliersPage />;
     }
     if (currentView === 'expiry') {
-      return <PharmacistDashboard onNavigate={(view) => setCurrentView(view)} />;
+      if (role !== 'ADMIN' && role !== 'PHARMACIST') {
+        return (
+          <div data-testid="access-denied-view" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center max-w-lg mx-auto">
+            <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-2" />
+            <h3 className="text-base font-bold text-rose-900">Access Restricted</h3>
+            <p className="text-xs text-rose-700 mt-1">
+              Expiry and quarantine management requires Pharmacist or Administrator credentials.
+            </p>
+          </div>
+        );
+      }
+      return <ExpiryManagementPage />;
     }
     if (currentView === 'reports') {
-      return <AdminDashboard onNavigate={(view) => setCurrentView(view)} />;
+      if (role !== 'ADMIN') {
+        return (
+          <div data-testid="access-denied-view" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center max-w-lg mx-auto">
+            <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-2" />
+            <h3 className="text-base font-bold text-rose-900">Access Restricted</h3>
+            <p className="text-xs text-rose-700 mt-1">
+              Sales and inventory reports are restricted to Administrator role.
+            </p>
+          </div>
+        );
+      }
+      return <ReportsPage />;
     }
     return renderDashboardByRole();
   };

@@ -95,10 +95,11 @@ export const api = {
   }),
   getMe: () => request('/auth/me', { method: 'GET' }),
 
-  // Dashboards
+  // Dashboards & Reports
   getAdminDashboard: () => request('/dashboard/admin', { method: 'GET' }),
   getPharmacistDashboard: (threshold = 20) => request(`/dashboard/pharmacist?threshold=${threshold}`, { method: 'GET' }),
   getCashierDashboard: () => request('/dashboard/cashier', { method: 'GET' }),
+  getReports: () => request('/dashboard/reports', { method: 'GET' }),
 
   // Medicines
   getMedicines: () => request('/medicines', { method: 'GET' }),
@@ -113,6 +114,8 @@ export const api = {
   // Batches & Inventory
   getBatches: () => request('/batches', { method: 'GET' }),
   getBatchesForMedicine: (medicineId) => request(`/batches/medicine/${medicineId}`, { method: 'GET' }),
+  getExpiredBatches: () => request('/batches/expired', { method: 'GET' }),
+  quarantineExpiredBatches: () => request('/batches/quarantine', { method: 'POST' }),
   recordPurchase: (data) => request('/batches/purchase', { method: 'POST', body: JSON.stringify(data) }),
 
   // Invoices & Billing

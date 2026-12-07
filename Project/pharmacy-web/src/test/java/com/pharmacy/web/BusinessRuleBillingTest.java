@@ -7,7 +7,6 @@ import com.pharmacy.core.model.Batch;
 import com.pharmacy.core.model.Invoice;
 import com.pharmacy.web.dto.CreateInvoiceRequest;
 import com.pharmacy.web.service.PharmacyWebService;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,9 +15,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
-import java.util.List;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -144,8 +140,13 @@ public class BusinessRuleBillingTest {
         CreateInvoiceRequest request = new CreateInvoiceRequest("M101", 10, null, null);
         Invoice invoice = pharmacyWebService.createInvoice(request);
 
+        Batch updatedEarliest = pharmacyWebService.getAllBatches().stream()
+                .filter(b -> b.getBatchNumber().equalsIgnoreCase("B2025-X"))
+                .findFirst()
+                .orElseThrow();
+
         assertNotNull(invoice);
-        assertEquals(initialB2025Qty - 10, earliestBatch.getQuantity(),
+        assertEquals(initialB2025Qty - 10, updatedEarliest.getQuantity(),
                 "FEFO must allocate from earliest-expiring batch B2025-X first");
     }
 }

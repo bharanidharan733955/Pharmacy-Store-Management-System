@@ -1,5 +1,6 @@
 package com.pharmacy.web.service;
 
+import com.pharmacy.core.exception.BusinessRuleException;
 import com.pharmacy.core.exception.ExpiredBatchException;
 import com.pharmacy.core.exception.InsufficientStockException;
 import com.pharmacy.core.exception.InvalidPrescriptionException;
@@ -9,33 +10,30 @@ import com.pharmacy.core.model.Invoice;
 import com.pharmacy.core.model.Medicine;
 import com.pharmacy.core.model.Supplier;
 import com.pharmacy.web.dto.*;
+import com.pharmacy.web.entity.*;
+import com.pharmacy.web.repository.*;
+import jakarta.annotation.PostConstruct;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.stream.Collectors;
 
-/**
- * Enterprise Service handling Pharmacy domain operations, dashboard analytics,
- * and enforcing Business Rule 1 (FEFO/Expired Rejection) & Business Rule 2 (Prescription Validation).
- */
 @Service
 public class PharmacyWebService {
 
-    private final PasswordEncoder passwordEncoder;
+    private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    // Concurrent Thread-safe collections
-    private final Map<String, UserAccount> users = new ConcurrentHashMap<>();
-    private final List<Medicine> medicines = new CopyOnWriteArrayList<>();
-    private final List<Supplier> suppliers = new CopyOnWriteArrayList<>();
-    private final List<Batch> batches = new CopyOnWriteArrayList<>();
-    private final List<Invoice> invoices = new CopyOnWriteArrayList<>();
-    private final List<Map<String, Object>> purchaseLogs = new CopyOnWriteArrayList<>();
+    private final PasswordEncoder passwordEncoder;
+    private final UserAccountRepository userRepository;
+    private final MedicineRepository medicineRepository;
+    private final SupplierRepository supplierRepository;
+    private final BatchRepository batchRepository;
+    private final PurchaseLogRepository purchaseLogRepository;
+    private final InvoiceRepository invoiceRepository;
 
     public static class UserAccount {
         private final String username;
@@ -59,152 +57,226 @@ public class PharmacyWebService {
         public Set<String> getPermissions() { return permissions; }
     }
 
-    public PharmacyWebService(PasswordEncoder passwordEncoder) {
+    public PharmacyWebService(
+            PasswordEncoder passwordEncoder,
+            UserAccountRepository userRepository,
+            MedicineRepository medicineRepository,
+            SupplierRepository supplierRepository,
+            BatchRepository batchRepository,
+            PurchaseLogRepository purchaseLogRepository,
+            InvoiceRepository invoiceRepository) {
         this.passwordEncoder = passwordEncoder;
-        initSeedData();
+        this.userRepository = userRepository;
+        this.medicineRepository = medicineRepository;
+        this.supplierRepository = supplierRepository;
+        this.batchRepository = batchRepository;
+        this.purchaseLogRepository = purchaseLogRepository;
+        this.invoiceRepository = invoiceRepository;
     }
 
-    private void initSeedData() {
-        // Users for testing/demo
-        users.put("admin", new UserAccount("admin", passwordEncoder.encode("admin123"),
-                "ADMIN", "Dr. Alice Morgan (Store Director)",
-                Set.of("MEDICINE_MANAGE", "SUPPLIER_MANAGE", "STAFF_MANAGE", "REPORTS_VIEW", "BILLING_ACCESS")));
-
-        users.put("pharmacist", new UserAccount("pharmacist", passwordEncoder.encode("pharma123"),
-                "PHARMACIST", "John Doe (Lead Pharmacist)",
-                Set.of("MEDICINE_VIEW", "PURCHASE_RECORD", "INVENTORY_VIEW", "EXPIRY_MANAGE", "BILLING_ACCESS")));
-
-        users.put("cashier", new UserAccount("cashier", passwordEncoder.encode("cashier123"),
-                "CASHIER", "Emily Watson (Chief Cashier)",
-                Set.of("MEDICINE_SEARCH", "BILLING_ACCESS", "INVOICE_VIEW")));
-
-        // Medicines
-        medicines.add(new Medicine("M101", "Paracetamol 500mg", "Analgesic", 15.50, false));
-        medicines.add(new Medicine("M102", "Amoxicillin 250mg", "Antibiotic", 45.00, true));
-        medicines.add(new Medicine("M103", "Cetirizine 10mg", "Antihistamine", 12.00, false));
-        medicines.add(new Medicine("M104", "Morphine Sulfate 10mg", "Narcotic/Analgesic", 120.00, true));
-
-        // Suppliers
-        suppliers.add(new Supplier("S101", "Apex Pharma Dist", "Rajesh Kumar", "+91 9876543210"));
-        suppliers.add(new Supplier("S102", "Med Life Logistics", "Anitha Rao", "+91 9123456789"));
-
-        // Batches
-        batches.add(new Batch("B2026-A", "M101", LocalDate.now().plusMonths(6), 150));
-        batches.add(new Batch("B2025-X", "M101", LocalDate.now().plusMonths(2), 50)); // FEFO prior
-        batches.add(new Batch("B2026-B", "M102", LocalDate.now().plusMonths(12), 200));
-        batches.add(new Batch("B2024-EXP", "M103", LocalDate.now().minusDays(10), 30)); // Expired stock for BR-1 testing
-        batches.add(new Batch("B2026-M", "M104", LocalDate.now().plusMonths(18), 80));
-
-        // Initial Purchase Log
-        Map<String, Object> p1 = new LinkedHashMap<>();
-        p1.put("purchaseId", "PUR-1001");
-        p1.put("supplierId", "S101");
-        p1.put("supplierName", "Apex Pharma Dist");
-        p1.put("medicineId", "M101");
-        p1.put("medicineName", "Paracetamol 500mg");
-        p1.put("batchNumber", "B2026-A");
-        p1.put("quantity", 150);
-        p1.put("expiryDate", LocalDate.now().plusMonths(6).toString());
-        p1.put("timestamp", LocalDateTime.now().minusDays(2).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        purchaseLogs.add(p1);
-
-        // Initial Invoice
-        Invoice initialInv = new Invoice("INV-1001", "Paracetamol 500mg", 10, 155.00);
-        invoices.add(initialInv);
-    }
-
-    // User authentication
-    public UserAccount authenticate(String username, String rawPassword) {
-        UserAccount account = users.get(username);
-        if (account != null && passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
-            return account;
+    @PostConstruct
+    @Transactional
+    public void seedIfEmpty() {
+        if (userRepository.count() == 0) {
+            userRepository.saveAll(List.of(
+                    new UserAccountEntity("admin", passwordEncoder.encode("admin123"),
+                            "ADMIN", "Dr. Alice Morgan (Store Director)",
+                            Set.of("MEDICINE_MANAGE", "SUPPLIER_MANAGE", "STAFF_MANAGE", "REPORTS_VIEW", "BILLING_ACCESS")),
+                    new UserAccountEntity("pharmacist", passwordEncoder.encode("pharma123"),
+                            "PHARMACIST", "John Doe (Lead Pharmacist)",
+                            Set.of("MEDICINE_VIEW", "PURCHASE_RECORD", "INVENTORY_VIEW", "EXPIRY_MANAGE", "BILLING_ACCESS")),
+                    new UserAccountEntity("cashier", passwordEncoder.encode("cashier123"),
+                            "CASHIER", "Emily Watson (Chief Cashier)",
+                            Set.of("MEDICINE_SEARCH", "BILLING_ACCESS", "INVOICE_VIEW"))
+            ));
         }
-        return null;
+
+        if (medicineRepository.count() == 0) {
+            medicineRepository.saveAll(List.of(
+                    new MedicineEntity("M101", "Paracetamol 500mg", "Analgesic", 15.50, false),
+                    new MedicineEntity("M102", "Amoxicillin 250mg", "Antibiotic", 45.00, true),
+                    new MedicineEntity("M103", "Cetirizine 10mg", "Antihistamine", 12.00, false),
+                    new MedicineEntity("M104", "Morphine Sulfate 10mg", "Narcotic/Analgesic", 120.00, true)
+            ));
+        }
+
+        if (supplierRepository.count() == 0) {
+            supplierRepository.saveAll(List.of(
+                    new SupplierEntity("S101", "Apex Pharma Dist", "Rajesh Kumar", "+91 9876543210"),
+                    new SupplierEntity("S102", "Med Life Logistics", "Anitha Rao", "+91 9123456789")
+            ));
+        }
+
+        if (batchRepository.count() == 0) {
+            batchRepository.saveAll(List.of(
+                    new BatchEntity("B2026-A", "M101", LocalDate.now().plusMonths(6), 150, false),
+                    new BatchEntity("B2025-X", "M101", LocalDate.now().plusMonths(2), 50, false),
+                    new BatchEntity("B2026-B", "M102", LocalDate.now().plusMonths(12), 200, false),
+                    new BatchEntity("B2024-EXP", "M103", LocalDate.now().minusDays(10), 30, false),
+                    new BatchEntity("B2026-M", "M104", LocalDate.now().plusMonths(18), 80, false)
+            ));
+        }
+
+        if (purchaseLogRepository.count() == 0) {
+            purchaseLogRepository.save(new PurchaseLogEntity(
+                    "PUR-1001", "S101", "Apex Pharma Dist", "M101", "Paracetamol 500mg",
+                    "B2026-A", 150, LocalDate.now().plusMonths(6).toString(),
+                    LocalDateTime.now().minusDays(2).format(TS_FORMAT)
+            ));
+        }
+
+        if (invoiceRepository.count() == 0) {
+            invoiceRepository.save(new InvoiceEntity(
+                    "INV-1001", "Paracetamol 500mg", 10, 155.00,
+                    LocalDateTime.now().format(TS_FORMAT)
+            ));
+        }
+    }
+
+    public UserAccount authenticate(String username, String rawPassword) {
+        if (username == null || rawPassword == null) {
+            return null;
+        }
+        return userRepository.findById(username.trim())
+                .filter(u -> passwordEncoder.matches(rawPassword, u.getPasswordHash()))
+                .map(this::toUserAccount)
+                .orElse(null);
     }
 
     public UserAccount getUserByUsername(String username) {
-        return users.get(username);
+        if (username == null) {
+            return null;
+        }
+        return userRepository.findById(username.trim())
+                .map(this::toUserAccount)
+                .orElse(null);
     }
 
-    // Medicines
     public List<Medicine> getAllMedicines() {
-        return Collections.unmodifiableList(medicines);
+        return medicineRepository.findAll().stream()
+                .map(this::toMedicine)
+                .toList();
     }
 
     public Medicine getMedicineById(String id) {
-        return medicines.stream()
-                .filter(m -> m.getId().equalsIgnoreCase(id.trim()))
-                .findFirst()
+        MedicineEntity entity = medicineRepository.findByIdIgnoreCase(id.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Medicine", id));
+        return toMedicine(entity);
     }
 
+    @Transactional
     public Medicine addMedicine(CreateMedicineRequest req) {
+        if (req.getId() != null && !req.getId().isBlank()) {
+            String trimmedId = req.getId().trim();
+            if (medicineRepository.findByIdIgnoreCase(trimmedId).isPresent()) {
+                throw new BusinessRuleException("Medicine ID '" + trimmedId + "' already exists.");
+            }
+        }
         Medicine med = new Medicine(req.getId(), req.getName(), req.getCategory(), req.getUnitPrice(), req.isRequiresPrescription());
-        medicines.add(med);
-        return med;
+        MedicineEntity saved = medicineRepository.save(new MedicineEntity(
+                med.getId(), med.getName(), med.getCategory(), med.getUnitPrice(), med.isRequiresPrescription()));
+        return toMedicine(saved);
     }
 
-    // Suppliers
     public List<Supplier> getAllSuppliers() {
-        return Collections.unmodifiableList(suppliers);
+        return supplierRepository.findAll().stream()
+                .map(this::toSupplier)
+                .toList();
     }
 
     public Supplier getSupplierById(String id) {
-        return suppliers.stream()
-                .filter(s -> s.getId().equalsIgnoreCase(id.trim()))
-                .findFirst()
+        SupplierEntity entity = supplierRepository.findByIdIgnoreCase(id.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Supplier", id));
+        return toSupplier(entity);
     }
 
+    @Transactional
     public Supplier addSupplier(CreateSupplierRequest req) {
+        if (req.getId() != null && !req.getId().isBlank()) {
+            String trimmedId = req.getId().trim();
+            if (supplierRepository.findByIdIgnoreCase(trimmedId).isPresent()) {
+                throw new BusinessRuleException("Supplier ID '" + trimmedId + "' already exists.");
+            }
+        }
         Supplier sup = new Supplier(req.getId(), req.getName(), req.getContactPerson(), req.getPhone());
-        suppliers.add(sup);
-        return sup;
+        SupplierEntity saved = supplierRepository.save(new SupplierEntity(
+                sup.getId(), sup.getName(), sup.getContactPerson(), sup.getPhone()));
+        return toSupplier(saved);
     }
 
-    // Batches & Inventory
     public List<Batch> getAllBatches() {
-        return Collections.unmodifiableList(batches);
+        return batchRepository.findAll().stream()
+                .map(this::toBatch)
+                .toList();
     }
 
     public List<Batch> getBatchesForMedicine(String medicineId) {
-        return batches.stream()
-                .filter(b -> b.getMedicineId().equalsIgnoreCase(medicineId))
+        return batchRepository.findByMedicineIdIgnoreCase(medicineId.trim()).stream()
+                .map(this::toBatch)
                 .toList();
     }
 
     public int getSaleableStock(String medicineId) {
-        return batches.stream()
-                .filter(b -> b.getMedicineId().equalsIgnoreCase(medicineId) && !b.isExpired() && b.getQuantity() > 0)
-                .mapToInt(Batch::getQuantity)
+        return batchRepository.findByMedicineIdIgnoreCase(medicineId.trim()).stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired() && b.getQuantity() > 0)
+                .mapToInt(BatchEntity::getQuantity)
                 .sum();
     }
 
-    // Purchase Entry
-    public synchronized Map<String, Object> recordPurchase(PurchaseEntryRequest req) {
+    public List<Batch> getExpiredBatches() {
+        return batchRepository.findAll().stream()
+                .filter(b -> b.isExpired() && b.getQuantity() > 0)
+                .map(this::toBatch)
+                .toList();
+    }
+
+    @Transactional
+    public Map<String, Object> quarantineExpiredBatches() {
+        List<BatchEntity> toQuarantine = batchRepository.findAll().stream()
+                .filter(b -> !b.isQuarantined() && b.isExpired())
+                .toList();
+
+        long units = 0;
+        for (BatchEntity entity : toQuarantine) {
+            entity.setQuarantined(true);
+            units += entity.getQuantity();
+        }
+        batchRepository.saveAll(toQuarantine);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("quarantinedCount", toQuarantine.size());
+        result.put("quarantinedUnits", units);
+        result.put("batches", toQuarantine.stream().map(this::toBatch).toList());
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> recordPurchase(PurchaseEntryRequest req) {
         Medicine med = getMedicineById(req.getMedicineId());
         Supplier sup = getSupplierById(req.getSupplierId());
 
+        if (req.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new ExpiredBatchException(req.getBatchNumber(), med.getId(), req.getExpiryDate());
+        }
+        if (batchRepository.findByBatchNumberIgnoreCase(req.getBatchNumber().trim()).isPresent()) {
+            throw new BusinessRuleException("Batch number '" + req.getBatchNumber().trim() + "' already exists.");
+        }
+
         Batch batch = new Batch(req.getBatchNumber(), med.getId(), req.getExpiryDate(), req.getQuantity());
-        batches.add(batch);
+        batchRepository.save(new BatchEntity(
+                batch.getBatchNumber(), batch.getMedicineId(), batch.getExpiryDate(), batch.getQuantity(), false));
 
-        Map<String, Object> logEntry = new LinkedHashMap<>();
-        logEntry.put("purchaseId", "PUR-" + (1000 + purchaseLogs.size() + 1));
-        logEntry.put("supplierId", sup.getId());
-        logEntry.put("supplierName", sup.getName());
-        logEntry.put("medicineId", med.getId());
-        logEntry.put("medicineName", med.getName());
-        logEntry.put("batchNumber", batch.getBatchNumber());
-        logEntry.put("quantity", req.getQuantity());
-        logEntry.put("expiryDate", req.getExpiryDate().toString());
-        logEntry.put("timestamp", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        purchaseLogs.add(logEntry);
+        String purchaseId = "PUR-" + (1000 + purchaseLogRepository.count() + 1);
+        String ts = LocalDateTime.now().format(TS_FORMAT);
+        PurchaseLogEntity savedLog = purchaseLogRepository.save(new PurchaseLogEntity(
+                purchaseId, sup.getId(), sup.getName(), med.getId(), med.getName(),
+                batch.getBatchNumber(), req.getQuantity(), req.getExpiryDate().toString(), ts));
 
-        return logEntry;
+        return toPurchaseMap(savedLog);
     }
 
-    // Invoices & Billing (Enforces Business Rules 1 & 2 with Atomic Transaction Semantics)
-    public synchronized Invoice createInvoice(CreateInvoiceRequest req) {
+    @Transactional
+    public Invoice createInvoice(CreateInvoiceRequest req) {
         if (req.getMedicineId() == null || req.getMedicineId().isBlank()) {
             throw new IllegalArgumentException("Medicine ID cannot be blank.");
         }
@@ -214,132 +286,139 @@ public class PharmacyWebService {
 
         Medicine medicine = getMedicineById(req.getMedicineId());
 
-        // Business Rule 2: Scheduled medicines require a prescription reference
         if (medicine.isRequiresPrescription()) {
             if (req.getPrescriptionReference() == null || req.getPrescriptionReference().trim().isEmpty()) {
                 throw new InvalidPrescriptionException(medicine.getId(), medicine.getName());
             }
         }
 
-        // Business Rule 1: Expired medicine cannot be sold
         if (req.getBatchNumber() != null && !req.getBatchNumber().trim().isEmpty()) {
-            // Direct batch sale attempt
-            Batch targetBatch = batches.stream()
-                    .filter(b -> b.getBatchNumber().equalsIgnoreCase(req.getBatchNumber().trim()))
-                    .findFirst()
+            BatchEntity targetBatch = batchRepository.findByBatchNumberIgnoreCase(req.getBatchNumber().trim())
                     .orElseThrow(() -> new ResourceNotFoundException("Batch", req.getBatchNumber()));
 
-            if (targetBatch.isExpired()) {
+            if (targetBatch.isExpired() || targetBatch.isQuarantined()) {
                 throw new ExpiredBatchException(targetBatch.getBatchNumber(), medicine.getId(), targetBatch.getExpiryDate());
             }
-
             if (targetBatch.getQuantity() < req.getQuantity()) {
                 throw new InsufficientStockException(medicine.getId(), req.getQuantity(), targetBatch.getQuantity());
             }
-
-            targetBatch.reduceQuantity(req.getQuantity());
+            targetBatch.setQuantity(targetBatch.getQuantity() - req.getQuantity());
+            batchRepository.save(targetBatch);
         } else {
-            // FEFO Allocation: Select earliest-expiring eligible batch first, skip expired batches
-            List<Batch> medBatches = batches.stream()
-                    .filter(b -> b.getMedicineId().equalsIgnoreCase(medicine.getId()))
+            List<BatchEntity> medBatches = batchRepository.findByMedicineIdIgnoreCase(medicine.getId());
+            List<BatchEntity> eligibleBatches = medBatches.stream()
+                    .filter(b -> !b.isQuarantined() && b.getQuantity() > 0 && !b.isExpired())
+                    .sorted(Comparator.comparing(BatchEntity::getExpiryDate))
                     .toList();
 
-            List<Batch> eligibleBatches = medBatches.stream()
-                    .filter(b -> b.getQuantity() > 0 && !b.isExpired())
-                    .sorted(Comparator.comparing(Batch::getExpiryDate))
-                    .toList();
-
-            int totalEligible = eligibleBatches.stream().mapToInt(Batch::getQuantity).sum();
+            int totalEligible = eligibleBatches.stream().mapToInt(BatchEntity::getQuantity).sum();
 
             if (totalEligible == 0) {
-                boolean hasExpired = medBatches.stream().anyMatch(Batch::isExpired);
+                boolean hasExpired = medBatches.stream().anyMatch(BatchEntity::isExpired);
                 if (hasExpired) {
                     throw new ExpiredBatchException("Cannot dispense medicine '" + medicine.getName() + "': all available batches have expired.");
-                } else {
-                    throw new InsufficientStockException(medicine.getId(), req.getQuantity(), 0);
                 }
+                throw new InsufficientStockException(medicine.getId(), req.getQuantity(), 0);
             }
 
             if (totalEligible < req.getQuantity()) {
                 throw new InsufficientStockException(medicine.getId(), req.getQuantity(), totalEligible);
             }
 
-            // Deduct in FEFO order atomically
             int remaining = req.getQuantity();
-            for (Batch b : eligibleBatches) {
+            List<BatchEntity> updated = new ArrayList<>();
+            for (BatchEntity b : eligibleBatches) {
                 int take = Math.min(b.getQuantity(), remaining);
-                b.reduceQuantity(take);
+                b.setQuantity(b.getQuantity() - take);
+                updated.add(b);
                 remaining -= take;
-                if (remaining == 0) break;
+                if (remaining == 0) {
+                    break;
+                }
             }
+            batchRepository.saveAll(updated);
         }
 
         double totalAmount = medicine.getUnitPrice() * req.getQuantity();
-        Invoice invoice = new Invoice("INV-" + (1000 + invoices.size() + 1), medicine.getName(), req.getQuantity(), totalAmount);
-        invoices.add(invoice);
-        return invoice;
+        String invoiceId = "INV-" + (1000 + invoiceRepository.count() + 1);
+        String ts = LocalDateTime.now().format(TS_FORMAT);
+        InvoiceEntity saved = invoiceRepository.save(new InvoiceEntity(
+                invoiceId, medicine.getName(), req.getQuantity(), totalAmount, ts));
+        return toInvoice(saved);
     }
 
     public List<Invoice> getAllInvoices() {
-        return Collections.unmodifiableList(invoices);
+        return invoiceRepository.findAll().stream()
+                .map(this::toInvoice)
+                .toList();
     }
 
     public Invoice getInvoiceById(String id) {
-        return invoices.stream()
-                .filter(inv -> inv.getInvoiceId().equalsIgnoreCase(id.trim()))
-                .findFirst()
+        InvoiceEntity entity = invoiceRepository.findByInvoiceIdIgnoreCase(id.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", id));
+        return toInvoice(entity);
     }
 
-    // Role-Based Dashboards
     public AdminDashboardDTO getAdminDashboard() {
         AdminDashboardDTO dto = new AdminDashboardDTO();
-        dto.setTotalActiveMedicines(medicines.size());
-        dto.setTotalSuppliers(suppliers.size());
+        List<MedicineEntity> allMedicines = medicineRepository.findAll();
+        List<BatchEntity> allBatches = batchRepository.findAll();
+        List<InvoiceEntity> allInvoices = invoiceRepository.findAll();
+        List<PurchaseLogEntity> allPurchases = purchaseLogRepository.findAll();
 
-        // Total available stock across non-expired batches
-        long availableUnits = batches.stream()
-                .filter(b -> !b.isExpired())
-                .mapToLong(Batch::getQuantity)
+        dto.setTotalActiveMedicines(allMedicines.size());
+        dto.setTotalSuppliers((int) supplierRepository.count());
+
+        long availableUnits = allBatches.stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired())
+                .mapToLong(BatchEntity::getQuantity)
                 .sum();
         dto.setTotalAvailableStock(availableUnits);
         dto.setStockUnitMeasure("Units (Tablets / Bottles)");
 
         LocalDate today = LocalDate.now();
         LocalDate in30Days = today.plusDays(30);
-
-        long expiringCount = batches.stream()
-                .filter(b -> !b.isExpired() && !b.getExpiryDate().isAfter(in30Days))
+        long expiringCount = allBatches.stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired() && !b.getExpiryDate().isAfter(in30Days))
                 .count();
         dto.setMedicinesExpiringWithin30Days(expiringCount);
 
-        // Today's invoices
         String todayPrefix = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-        List<Invoice> todayInvoices = invoices.stream()
+        List<InvoiceEntity> todayInvoices = allInvoices.stream()
                 .filter(inv -> inv.getTimestamp() != null && inv.getTimestamp().startsWith(todayPrefix))
                 .toList();
 
-        double todaySales = todayInvoices.stream().mapToDouble(Invoice::getTotalAmount).sum();
-        dto.setTodaySalesTotal(todaySales);
+        dto.setTodaySalesTotal(todayInvoices.stream().mapToDouble(InvoiceEntity::getTotalAmount).sum());
         dto.setTodayInvoiceCount(todayInvoices.size());
 
-        dto.setRecentPurchases(purchaseLogs.stream().limit(5).toList());
-        dto.setRecentInvoices(invoices.stream().sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId())).limit(5).toList());
+        dto.setRecentPurchases(allPurchases.stream()
+                .sorted((a, b) -> b.getPurchaseId().compareTo(a.getPurchaseId()))
+                .limit(5)
+                .map(this::toPurchaseMap)
+                .toList());
+        dto.setRecentInvoices(allInvoices.stream()
+                .sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId()))
+                .limit(5)
+                .map(this::toInvoice)
+                .toList());
         dto.setQuickActions(List.of("Manage Medicines", "Manage Suppliers", "Manage Staff", "View Sales Reports"));
         return dto;
     }
 
     public PharmacistDashboardDTO getPharmacistDashboard(int lowStockThreshold) {
         PharmacistDashboardDTO dto = new PharmacistDashboardDTO();
-        dto.setTotalCatalogMedicines(medicines.size());
+        List<MedicineEntity> allMedicines = medicineRepository.findAll();
+        List<BatchEntity> allBatches = batchRepository.findAll();
+        List<PurchaseLogEntity> allPurchases = purchaseLogRepository.findAll();
+
+        dto.setTotalCatalogMedicines(allMedicines.size());
         dto.setLowStockThreshold(lowStockThreshold);
 
         LocalDate today = LocalDate.now();
         LocalDate in30Days = today.plusDays(30);
 
-        // Low stock medicines (only count non-expired stock as saleable)
         List<Map<String, Object>> lowStockList = new ArrayList<>();
-        for (Medicine m : medicines) {
+        for (MedicineEntity m : allMedicines) {
             int saleableStock = getSaleableStock(m.getId());
             if (saleableStock <= lowStockThreshold) {
                 Map<String, Object> item = new HashMap<>();
@@ -354,25 +433,32 @@ public class PharmacyWebService {
         }
         dto.setLowStockMedicines(lowStockList);
 
-        // Batches expiring within 30 days
-        List<Batch> expiringBatches = batches.stream()
-                .filter(b -> !b.isExpired() && !b.getExpiryDate().isAfter(in30Days) && b.getQuantity() > 0)
-                .sorted(Comparator.comparing(Batch::getExpiryDate))
+        List<Batch> expiringBatches = allBatches.stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired() && !b.getExpiryDate().isAfter(in30Days) && b.getQuantity() > 0)
+                .sorted(Comparator.comparing(BatchEntity::getExpiryDate))
+                .map(this::toBatch)
                 .toList();
         dto.setBatchesExpiringWithin30Days(expiringBatches);
 
-        // Expired batches requiring quarantine/return
-        List<Batch> expiredBatches = batches.stream()
-                .filter(Batch::isExpired)
+        List<Batch> expiredBatches = allBatches.stream()
+                .filter(BatchEntity::isExpired)
+                .map(this::toBatch)
                 .toList();
         dto.setExpiredBatchesRequiringAttention(expiredBatches);
 
-        long totalSaleable = batches.stream().filter(b -> !b.isExpired()).mapToLong(Batch::getQuantity).sum();
-        long totalQuarantined = batches.stream().filter(Batch::isExpired).mapToLong(Batch::getQuantity).sum();
-        dto.setTotalSaleableStock(totalSaleable);
-        dto.setTotalQuarantinedExpiredStock(totalQuarantined);
-
-        dto.setRecentPurchases(purchaseLogs.stream().limit(5).toList());
+        dto.setTotalSaleableStock(allBatches.stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired())
+                .mapToLong(BatchEntity::getQuantity)
+                .sum());
+        dto.setTotalQuarantinedExpiredStock(allBatches.stream()
+                .filter(BatchEntity::isExpired)
+                .mapToLong(BatchEntity::getQuantity)
+                .sum());
+        dto.setRecentPurchases(allPurchases.stream()
+                .sorted((a, b) -> b.getPurchaseId().compareTo(a.getPurchaseId()))
+                .limit(5)
+                .map(this::toPurchaseMap)
+                .toList());
         dto.setQuickActions(List.of("Record Incoming Purchase", "View Batch Inventory", "Quarantine Expired Batches"));
         return dto;
     }
@@ -381,17 +467,121 @@ public class PharmacyWebService {
         CashierDashboardDTO dto = new CashierDashboardDTO();
         LocalDate today = LocalDate.now();
         String todayPrefix = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        List<InvoiceEntity> allInvoices = invoiceRepository.findAll();
 
-        List<Invoice> todayInvoices = invoices.stream()
+        List<InvoiceEntity> todayInvoices = allInvoices.stream()
                 .filter(inv -> inv.getTimestamp() != null && inv.getTimestamp().startsWith(todayPrefix))
                 .toList();
 
-        double todaySales = todayInvoices.stream().mapToDouble(Invoice::getTotalAmount).sum();
-        dto.setTodaySalesTotal(todaySales);
+        dto.setTodaySalesTotal(todayInvoices.stream().mapToDouble(InvoiceEntity::getTotalAmount).sum());
         dto.setTodayInvoiceCount(todayInvoices.size());
-        dto.setRecentInvoices(invoices.stream().sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId())).limit(5).toList());
-        dto.setQuickSearchMedicines(medicines);
+        dto.setRecentInvoices(allInvoices.stream()
+                .sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId()))
+                .limit(5)
+                .map(this::toInvoice)
+                .toList());
+        dto.setQuickSearchMedicines(getAllMedicines());
         dto.setQuickActions(List.of("Start New Bill", "Search Medicines", "View Recent Invoices"));
         return dto;
+    }
+
+    public Map<String, Object> getSalesAndInventoryReport() {
+        List<MedicineEntity> allMedicines = medicineRepository.findAll();
+        List<BatchEntity> allBatches = batchRepository.findAll();
+        List<InvoiceEntity> allInvoices = invoiceRepository.findAll();
+        List<PurchaseLogEntity> allPurchases = purchaseLogRepository.findAll();
+
+        Map<String, String> categoryByMedId = new HashMap<>();
+        for (MedicineEntity m : allMedicines) {
+            categoryByMedId.put(m.getId().toUpperCase(), m.getCategory());
+        }
+
+        Map<String, Integer> categoryStock = new TreeMap<>();
+        for (MedicineEntity m : allMedicines) {
+            categoryStock.putIfAbsent(m.getCategory(), 0);
+        }
+        for (BatchEntity b : allBatches) {
+            if (!b.isQuarantined() && !b.isExpired() && b.getQuantity() > 0) {
+                String cat = categoryByMedId.getOrDefault(b.getMedicineId().toUpperCase(), "Uncategorized");
+                categoryStock.merge(cat, b.getQuantity(), Integer::sum);
+            }
+        }
+
+        double totalRevenue = allInvoices.stream().mapToDouble(InvoiceEntity::getTotalAmount).sum();
+        long saleableUnits = allBatches.stream()
+                .filter(b -> !b.isQuarantined() && !b.isExpired())
+                .mapToLong(BatchEntity::getQuantity)
+                .sum();
+        long expiredUnits = allBatches.stream()
+                .filter(BatchEntity::isExpired)
+                .mapToLong(BatchEntity::getQuantity)
+                .sum();
+
+        Map<String, Object> report = new LinkedHashMap<>();
+        report.put("totalRevenue", totalRevenue);
+        report.put("totalInvoices", allInvoices.size());
+        report.put("totalPurchases", allPurchases.size());
+        report.put("totalMedicines", allMedicines.size());
+        report.put("totalSuppliers", supplierRepository.count());
+        report.put("saleableUnits", saleableUnits);
+        report.put("expiredUnits", expiredUnits);
+        report.put("categoryStock", categoryStock);
+        report.put("recentInvoices", allInvoices.stream()
+                .sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId()))
+                .limit(10)
+                .map(this::toInvoice)
+                .toList());
+        report.put("recentPurchases", allPurchases.stream()
+                .sorted((a, b) -> b.getPurchaseId().compareTo(a.getPurchaseId()))
+                .limit(10)
+                .map(this::toPurchaseMap)
+                .toList());
+        return report;
+    }
+
+    private UserAccount toUserAccount(UserAccountEntity entity) {
+        return new UserAccount(
+                entity.getUsername(),
+                entity.getPasswordHash(),
+                entity.getRole(),
+                entity.getFullName(),
+                entity.getPermissions()
+        );
+    }
+
+    private Medicine toMedicine(MedicineEntity entity) {
+        return new Medicine(
+                entity.getId(),
+                entity.getName(),
+                entity.getCategory(),
+                entity.getUnitPrice(),
+                entity.isRequiresPrescription()
+        );
+    }
+
+    private Supplier toSupplier(SupplierEntity entity) {
+        return new Supplier(entity.getId(), entity.getName(), entity.getContactPerson(), entity.getPhone());
+    }
+
+    private Batch toBatch(BatchEntity entity) {
+        return new Batch(entity.getBatchNumber(), entity.getMedicineId(), entity.getExpiryDate(), entity.getQuantity());
+    }
+
+    private Invoice toInvoice(InvoiceEntity entity) {
+        return new Invoice(entity.getInvoiceId(), entity.getMedicineName(), entity.getQuantity(), entity.getTotalAmount());
+    }
+
+    private Map<String, Object> toPurchaseMap(PurchaseLogEntity entity) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("purchaseId", entity.getPurchaseId());
+        map.put("supplierId", entity.getSupplierId());
+        map.put("supplierName", entity.getSupplierName());
+        map.put("medicineId", entity.getMedicineId());
+        map.put("medicineName", entity.getMedicineName());
+        map.put("batchNumber", entity.getBatchNumber());
+        map.put("quantity", entity.getQuantity());
+        map.put("expiryDate", entity.getExpiryDate());
+        map.put("timestamp", entity.getTimestamp());
+        return map;
     }
 }

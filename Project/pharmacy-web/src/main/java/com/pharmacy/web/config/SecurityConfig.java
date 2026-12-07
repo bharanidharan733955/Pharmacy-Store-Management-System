@@ -63,15 +63,18 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/error").permitAll()
-                        // Role-specific Dashboards
+                        // Role-specific Dashboards & Reports
                         .requestMatchers("/api/dashboard/admin").hasRole("ADMIN")
+                        .requestMatchers("/api/dashboard/reports").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/pharmacist").hasAnyRole("PHARMACIST", "ADMIN")
                         .requestMatchers("/api/dashboard/cashier").hasAnyRole("CASHIER", "ADMIN", "PHARMACIST")
                         // Admin-restricted operations
                         .requestMatchers(HttpMethod.POST, "/api/suppliers/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/suppliers/**").hasRole("ADMIN")
-                        // Pharmacist / Admin purchase recording
+                        // Pharmacist / Admin purchase & expiry management
                         .requestMatchers("/api/batches/purchase/**").hasAnyRole("PHARMACIST", "ADMIN")
+                        .requestMatchers("/api/batches/expired/**").hasAnyRole("PHARMACIST", "ADMIN")
+                        .requestMatchers("/api/batches/quarantine/**").hasAnyRole("PHARMACIST", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/medicines/**").hasAnyRole("ADMIN", "PHARMACIST")
                         // Invoices accessible to Cashier, Pharmacist, Admin
                         .requestMatchers("/api/invoices/**").hasAnyRole("CASHIER", "PHARMACIST", "ADMIN")

@@ -101,4 +101,26 @@ public class SecurityAndExceptionHandlingTest {
                 .andExpect(jsonPath("$.totalCatalogMedicines", greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.lowStockThreshold").value(25));
     }
+
+    @Test
+    @DisplayName("Test 9f: Admin can access sales and inventory reports endpoint")
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    public void testAdminCanAccessReports() throws Exception {
+        mockMvc.perform(get("/api/dashboard/reports"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalMedicines", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.categoryStock", notNullValue()));
+    }
+
+    @Test
+    @DisplayName("Test 9g: Pharmacist can inspect and quarantine expired batches")
+    @WithMockUser(username = "pharmacist", roles = {"PHARMACIST"})
+    public void testPharmacistCanQuarantineExpiredBatches() throws Exception {
+        mockMvc.perform(get("/api/batches/expired"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/batches/quarantine"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quarantinedCount", greaterThanOrEqualTo(0)));
+    }
 }

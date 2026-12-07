@@ -285,4 +285,92 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
     expect(screen.getByTestId('error-boundary-fallback')).toBeInTheDocument();
     expect(screen.getByText(/Crash inside isolated chart widget/i)).toBeInTheDocument();
   });
+
+  it('Test 8: Pharmacist can open Expiry Management and quarantine expired batches', async () => {
+    setAuthUser('pharmacist', 'PHARMACIST', 'John Doe');
+
+    vi.spyOn(api, 'getPharmacistDashboard').mockResolvedValue({
+      totalCatalogMedicines: 4,
+      lowStockThreshold: 20,
+      lowStockMedicines: [],
+      batchesExpiringWithin30Days: [],
+      expiredBatchesRequiringAttention: [],
+      totalSaleableStock: 400,
+      totalQuarantinedExpiredStock: 30,
+      recentPurchases: [],
+      quickActions: [],
+    });
+
+    vi.spyOn(api, 'getBatches').mockResolvedValue([
+      { batchNumber: 'B2024-EXP', medicineId: 'M103', expiryDate: '2025-01-01', quantity: 30 },
+    ]);
+
+    const quarantineSpy = vi.spyOn(api, 'quarantineExpiredBatches').mockResolvedValue({
+      quarantinedCount: 1,
+      quarantinedUnits: 30,
+      batches: [],
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('pharmacist-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-expiry'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('expiry-management-page')).toBeInTheDocument();
+      expect(screen.getByText('B2024-EXP')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('quarantine-expired-btn'));
+
+    await waitFor(() => {
+      expect(quarantineSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('Test 9: Admin can open Sales & Inventory Reports page', async () => {
+    setAuthUser('admin', 'ADMIN', 'Dr. Alice Morgan');
+
+    vi.spyOn(api, 'getAdminDashboard').mockResolvedValue({
+      totalActiveMedicines: 4,
+      totalSuppliers: 2,
+      totalAvailableStock: 400,
+      stockUnitMeasure: 'Units (Tablets / Bottles)',
+      medicinesExpiringWithin30Days: 0,
+      todaySalesTotal: 155.0,
+      todayInvoiceCount: 1,
+      recentPurchases: [],
+      recentInvoices: [],
+      quickActions: [],
+    });
+
+    vi.spyOn(api, 'getReports').mockResolvedValue({
+      totalRevenue: 1550.0,
+      totalInvoices: 5,
+      totalPurchases: 2,
+      totalMedicines: 4,
+      totalSuppliers: 2,
+      saleableUnits: 480,
+      expiredUnits: 30,
+      categoryStock: { Analgesic: 200, Antibiotic: 280 },
+      recentInvoices: [],
+      recentPurchases: [],
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-reports'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('reports-page')).toBeInTheDocument();
+      expect(screen.getByText('Analgesic')).toBeInTheDocument();
+      expect(screen.getByText('200 units')).toBeInTheDocument();
+      expect(screen.getByText('280 units')).toBeInTheDocument();
+    });
+  });
 });

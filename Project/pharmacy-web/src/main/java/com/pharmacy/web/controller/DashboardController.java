@@ -36,4 +36,10 @@ public class DashboardController {
     public ResponseEntity<CashierDashboardDTO> getCashierDashboard() {
         return ResponseEntity.ok(pharmacyWebService.getCashierDashboard());
     }
+
+    @GetMapping("/reports")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<java.util.Map<String, Object>> getReports() {
+        return ResponseEntity.ok(pharmacyWebService.getSalesAndInventoryReport());
+    }
 }

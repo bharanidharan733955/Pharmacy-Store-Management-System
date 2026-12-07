@@ -38,4 +38,16 @@ public class BatchController {
         Map<String, Object> log = pharmacyWebService.recordPurchase(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(log);
     }
+
+    @GetMapping("/expired")
+    @PreAuthorize("hasAnyRole('PHARMACIST', 'ADMIN')")
+    public ResponseEntity<List<Batch>> getExpiredBatches() {
+        return ResponseEntity.ok(pharmacyWebService.getExpiredBatches());
+    }
+
+    @PostMapping("/quarantine")
+    @PreAuthorize("hasAnyRole('PHARMACIST', 'ADMIN')")
+    public ResponseEntity<Map<String, Object>> quarantineExpiredBatches() {
+        return ResponseEntity.ok(pharmacyWebService.quarantineExpiredBatches());
+    }
 }
