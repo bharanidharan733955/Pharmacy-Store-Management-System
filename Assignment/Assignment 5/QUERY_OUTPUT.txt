@@ -1,0 +1,158 @@
+=== 01_schema_and_seed.sql ===
+Schema created and seed records inserted (12 students, 6 courses, 18 enrollments).
+
+=== 02_queries_and_reports.sql ===
+
+-- REQUIREMENT 3: SELECT QUERIES USING WHERE, IN, BETWEEN, AND LIKE
+
+-- 3A (WHERE): Students in Computer Science with GPA >= 8.00
+student_id | full_name | department | gpa | city
+102 | Ananya Iyer | Computer Science | 9.20 | Chennai
+101 | Aarav Sharma | Computer Science | 8.95 | Bengaluru
+Rows: 2
+
+-- 3B (IN): Students from Bengaluru, Chennai, or Pune
+student_id | full_name | department | city | gpa
+101 | Aarav Sharma | Computer Science | Bengaluru | 8.95
+106 | Sneha Nair | Data Science | Bengaluru | 9.10
+102 | Ananya Iyer | Computer Science | Chennai | 9.20
+107 | Karthik Subramanian | Electronics | Chennai | 7.20
+105 | Aditya Kulkarni | Computer Science | Pune | 7.85
+103 | Rohan Verma | Information Tech | Pune | 7.65
+Rows: 6
+
+-- 3C (BETWEEN): Enrollments with marks BETWEEN 80 AND 95
+enrollment_id | student_id | course_id | marks | grade | status
+1003 | 102 | 201 | 95 | A+ | COMPLETED
+1012 | 106 | 203 | 94 | A+ | COMPLETED
+1004 | 102 | 202 | 93 | A+ | COMPLETED
+1001 | 101 | 201 | 91 | A+ | COMPLETED
+1005 | 102 | 204 | 90 | A+ | ENROLLED
+1013 | 106 | 202 | 90 | A+ | COMPLETED
+1009 | 104 | 203 | 89 | A | COMPLETED
+1002 | 101 | 202 | 88 | A | COMPLETED
+1008 | 104 | 202 | 86 | A | COMPLETED
+1015 | 108 | 204 | 84 | A | ENROLLED
+1016 | 108 | 205 | 81 | A | ENROLLED
+Rows: 11
+
+-- 3D (LIKE): Students whose full_name starts with 'A' and courses matching '%SQL%' or '%Java%'
+student_id | full_name | email | department
+101 | Aarav Sharma | aarav.sharma@university.edu | Computer Science
+105 | Aditya Kulkarni | aditya.k@university.edu | Computer Science
+102 | Ananya Iyer | ananya.iyer@university.edu | Computer Science
+111 | Arjun Patel | arjun.patel@university.edu | Computer Science
+Rows: 4
+course_id | course_code | course_name | instructor_name
+201 | CS201 | Core Java & OOP Systems | Dr. Kavita Rao
+202 | CS304 | SQL & Relational Databases | Prof. Arvind Kumar
+Rows: 2
+
+-- REQUIREMENT 4: INNER JOIN AND LEFT JOIN QUERIES
+
+-- 4A (INNER JOIN): Display enrolled student-course details with marks and grades
+student_id | full_name | student_dept | course_code | course_name | marks | grade | status
+101 | Aarav Sharma | Computer Science | CS201 | Core Java & OOP Systems | 91 | A+ | COMPLETED
+101 | Aarav Sharma | Computer Science | CS304 | SQL & Relational Databases | 88 | A | COMPLETED
+102 | Ananya Iyer | Computer Science | CS201 | Core Java & OOP Systems | 95 | A+ | COMPLETED
+102 | Ananya Iyer | Computer Science | CS304 | SQL & Relational Databases | 93 | A+ | COMPLETED
+102 | Ananya Iyer | Computer Science | IT220 | Spring Boot Microservices | 90 | A+ | ENROLLED
+103 | Rohan Verma | Information Tech | CS304 | SQL & Relational Databases | 74 | B | COMPLETED
+103 | Rohan Verma | Information Tech | IT220 | Spring Boot Microservices | 78 | B+ | ENROLLED
+104 | Priya Menon | Data Science | CS304 | SQL & Relational Databases | 86 | A | COMPLETED
+104 | Priya Menon | Data Science | DS210 | Applied Data Analytics | 89 | A | COMPLETED
+105 | Aditya Kulkarni | Computer Science | CS201 | Core Java & OOP Systems | 79 | B+ | ENROLLED
+105 | Aditya Kulkarni | Computer Science | CS315 | Cloud & DevOps Foundations | 72 | B | ENROLLED
+106 | Sneha Nair | Data Science | CS304 | SQL & Relational Databases | 90 | A+ | COMPLETED
+106 | Sneha Nair | Data Science | DS210 | Applied Data Analytics | 94 | A+ | COMPLETED
+107 | Karthik Subramanian | Electronics | CS201 | Core Java & OOP Systems | 62 | C | COMPLETED
+108 | Meera Krishnan | Information Tech | CS315 | Cloud & DevOps Foundations | 81 | A | ENROLLED
+108 | Meera Krishnan | Information Tech | IT220 | Spring Boot Microservices | 84 | A | ENROLLED
+109 | Vikramaditya Rao | Computer Science | CS201 | Core Java & OOP Systems | 58 | D | COMPLETED
+110 | Divya Deshmukh | Electronics | DS210 | Applied Data Analytics | 77 | B+ | ENROLLED
+Rows: 18
+
+-- 4B (LEFT JOIN): Display ALL students along with any enrolled courses (preserves unenrolled students)
+student_id | full_name | department | course_code | course_name | marks
+101 | Aarav Sharma | Computer Science | CS201 | Core Java & OOP Systems | 91
+101 | Aarav Sharma | Computer Science | CS304 | SQL & Relational Databases | 88
+102 | Ananya Iyer | Computer Science | CS201 | Core Java & OOP Systems | 95
+102 | Ananya Iyer | Computer Science | CS304 | SQL & Relational Databases | 93
+102 | Ananya Iyer | Computer Science | IT220 | Spring Boot Microservices | 90
+103 | Rohan Verma | Information Tech | CS304 | SQL & Relational Databases | 74
+103 | Rohan Verma | Information Tech | IT220 | Spring Boot Microservices | 78
+104 | Priya Menon | Data Science | CS304 | SQL & Relational Databases | 86
+104 | Priya Menon | Data Science | DS210 | Applied Data Analytics | 89
+105 | Aditya Kulkarni | Computer Science | CS201 | Core Java & OOP Systems | 79
+105 | Aditya Kulkarni | Computer Science | CS315 | Cloud & DevOps Foundations | 72
+106 | Sneha Nair | Data Science | CS304 | SQL & Relational Databases | 90
+106 | Sneha Nair | Data Science | DS210 | Applied Data Analytics | 94
+107 | Karthik Subramanian | Electronics | CS201 | Core Java & OOP Systems | 62
+108 | Meera Krishnan | Information Tech | CS315 | Cloud & DevOps Foundations | 81
+108 | Meera Krishnan | Information Tech | IT220 | Spring Boot Microservices | 84
+109 | Vikramaditya Rao | Computer Science | CS201 | Core Java & OOP Systems | 58
+110 | Divya Deshmukh | Electronics | DS210 | Applied Data Analytics | 77
+111 | Arjun Patel | Computer Science | NOT ENROLLED | No Course Assigned | null
+112 | Neha Gupta | Data Science | NOT ENROLLED | No Course Assigned | null
+Rows: 20
+
+-- REQUIREMENT 5: COURSE-WISE REPORT USING GROUP BY, HAVING, COUNT, AND AVG
+
+-- 5A: Complete course-wise enrollment & performance summary (all 6 courses)
+course_id | course_code | course_name | department | enrolled_students | average_marks
+202 | CS304 | SQL & Relational Databases | Computer Science | 5 | 86.2
+201 | CS201 | Core Java & OOP Systems | Computer Science | 5 | 77
+203 | DS210 | Applied Data Analytics | Data Science | 3 | 86.67
+204 | IT220 | Spring Boot Microservices | Information Tech | 3 | 84
+205 | CS315 | Cloud & DevOps Foundations | Computer Science | 2 | 76.5
+206 | EC180 | Embedded IoT Systems | Electronics | 0 | 0
+Rows: 6
+
+-- 5B: Filtered course-wise report with GROUP BY + HAVING (at least 3 students AND avg marks >= 80)
+course_id | course_code | course_name | enrolled_students | average_marks
+203 | DS210 | Applied Data Analytics | 3 | 86.67
+202 | CS304 | SQL & Relational Databases | 5 | 86.2
+204 | IT220 | Spring Boot Microservices | 3 | 84.0
+Rows: 3
+
+=== 03_transactions_commit_rollback.sql ===
+
+-- REQUIREMENT 6: TRANSACTION DEMONSTRATION USING ROLLBACK AND COMMIT
+
+-- PART A: ROLLBACK DEMONSTRATION
+
+-- Inspect before transaction
+enrollment_id | student_id | course_id | marks | grade | status
+1017 | 109 | 201 | 58 | D | COMPLETED
+Rows: 1
+total_enrollments_before
+18
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+
+-- Confirm uncommitted changes inside the active transaction
+enrollment_id | student_id | course_id | marks | grade
+1017 | 109 | 201 | 99 | A+
+1019 | 111 | 206 | 85 | A
+Rows: 2
+[TRANSACTION] ROLLBACK executed
+
+-- Confirm original state is restored (1017 has marks = 58 / 'D', 1019 does not exist)
+enrollment_id | student_id | course_id | marks | grade | status
+1017 | 109 | 201 | 58 | D | COMPLETED
+Rows: 1
+total_enrollments_after_rollback
+18
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+[TRANSACTION] COMMIT executed
+
+-- Confirm persisted row after COMMIT
+enrollment_id | student_id | course_id | marks | grade | status
+1020 | 111 | 202 | 87 | A | ENROLLED
+Rows: 1
+total_enrollments_after_commit
+19
+Rows: 1

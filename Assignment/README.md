@@ -1,6 +1,6 @@
-# Assignments (1–4)
+# Assignments (1–5)
 
-Solutions and submissions for Assignments 1 through 4.
+Solutions and submissions for Assignments 1 through 5.
 
 ## Folder Structure
 
@@ -25,24 +25,31 @@ Assignment/
 │   ├── Commit_history.png
 │   ├── Github_link
 │   └── Terminal_output
-└── Assignment 4/
-    ├── pom.xml
+├── Assignment 4/
+│   ├── pom.xml
+│   ├── README.md
+│   ├── TEST_OUTPUT.txt
+│   ├── DEBUGGING_REPORT.md
+│   └── src/
+│       ├── main/java/com/pharmacy/
+│       │   ├── app/PharmacyApp.java
+│       │   ├── exception/
+│       │   │   ├── ExpiredBatchException.java
+│       │   │   ├── InsufficientStockException.java
+│       │   │   └── InvalidPrescriptionException.java
+│       │   ├── model/
+│       │   │   ├── Batch.java
+│       │   │   ├── Invoice.java
+│       │   │   └── Medicine.java
+│       │   └── service/PharmacyInventoryService.java
+│       └── test/java/com/pharmacy/service/PharmacyInventoryServiceTest.java
+└── Assignment 5/
     ├── README.md
-    ├── TEST_OUTPUT.txt
-    ├── DEBUGGING_REPORT.md
-    └── src/
-        ├── main/java/com/pharmacy/
-        │   ├── app/PharmacyApp.java
-        │   ├── exception/
-        │   │   ├── ExpiredBatchException.java
-        │   │   ├── InsufficientStockException.java
-        │   │   └── InvalidPrescriptionException.java
-        │   ├── model/
-        │   │   ├── Batch.java
-        │   │   ├── Invoice.java
-        │   │   └── Medicine.java
-        │   └── service/PharmacyInventoryService.java
-        └── test/java/com/pharmacy/service/PharmacyInventoryServiceTest.java
+    ├── QUERY_OUTPUT.txt
+    └── sql/
+        ├── 01_schema_and_seed.sql
+        ├── 02_queries_and_reports.sql
+        └── 03_transactions_commit_rollback.sql
 ```
 
 ---
@@ -106,4 +113,22 @@ Maven-based Java 21 submission implementing FEFO batch allocation, expiry checks
 cd "Assignment\Assignment 4"
 mvn test
 mvn exec:java
+```
+
+---
+
+## Assignment 5 — SQL and Database
+
+Relational database schema (`Student`, `Course`, `Enrollment`), sample dataset (`12` students, `6` courses, `18` enrollments), filtering/join/course-wise aggregation queries, and `COMMIT`/`ROLLBACK` transaction demonstrations in `assignment5_student_db`.
+
+- `Assignment 5/sql/01_schema_and_seed.sql`: Creates `Student`, `Course`, and `Enrollment` tables with primary keys, foreign keys (`fk_enroll_student`, `fk_enroll_course`), `CHECK`, and `UNIQUE` constraints, and inserts `12` students, `6` courses, and `18` enrollments.
+- `Assignment 5/sql/02_queries_and_reports.sql`: Implements `SELECT` queries (`WHERE`, `IN`, `BETWEEN`, `LIKE`), `INNER JOIN` and `LEFT JOIN` student–course views, and `GROUP BY` + `HAVING` + `COUNT` + `AVG` course-wise reports.
+- `Assignment 5/sql/03_transactions_commit_rollback.sql`: Demonstrates `START TRANSACTION`, `ROLLBACK` (reverts temporary updates/inserts back to `18` rows), and `COMMIT` (permanently saves enrollment `1020`, raising count to `19`).
+- `Assignment 5/QUERY_OUTPUT.txt`: Captured query and transaction output across all scripts.
+
+```powershell
+cd "Assignment\Assignment 5"
+mysql -u root -p < "sql\01_schema_and_seed.sql"
+mysql -u root -p < "sql\02_queries_and_reports.sql"
+mysql -u root -p < "sql\03_transactions_commit_rollback.sql"
 ```
