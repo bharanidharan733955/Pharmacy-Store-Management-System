@@ -1,0 +1,122 @@
+﻿
+=== 1. ALL STUDENT RECORDS (12 STUDENTS) ===
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| ID   | Student Name         | Department         | Sem    | Subject Marks | Total     | Percent | Gr |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| 101  | Aarav Sharma         | Computer Science   | Sem 5  |  92,  88,  95 | 275 / 300 |  91.67% | A+ |
+| 102  | Ananya Iyer          | Computer Science   | Sem 5  |  96,  91,  94 | 281 / 300 |  93.67% | A+ |
+| 103  | Rohan Verma          | Information Tech   | Sem 4  |  72,  68,  74 | 214 / 300 |  71.33% | B  |
+| 104  | Priya Menon          | Data Science       | Sem 6  |  85,  89,  82 | 256 / 300 |  85.33% | A  |
+| 105  | Aditya Kulkarni      | Computer Science   | Sem 3  |  65,  70,  68 | 203 / 300 |  67.67% | C  |
+| 106  | Sneha Nair           | Data Science       | Sem 6  |  90,  93,  88 | 271 / 300 |  90.33% | A+ |
+| 107  | Karthik Subramanian  | Electronics        | Sem 4  |  58,  62,  55 | 175 / 300 |  58.33% | D  |
+| 108  | Meera Krishnan       | Information Tech   | Sem 5  |  81,  79,  84 | 244 / 300 |  81.33% | A  |
+| 109  | Vikramaditya Rao     | Electronics        | Sem 6  |  77,  74,  79 | 230 / 300 |  76.67% | B  |
+| 110  | Divya Deshmukh       | Data Science       | Sem 4  |  69,  73,  71 | 213 / 300 |  71.00% | B  |
+| 111  | Arjun Patel          | Information Tech   | Sem 3  |  87,  84,  86 | 257 / 300 |  85.67% | A  |
+| 112  | Neha Gupta           | Electronics        | Sem 5  |  80,  82,  78 | 240 / 300 |  80.00% | A  |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+
+=== 2. STUDENTS SCORING ABOVE 75% (Predicate + Stream Filter: 8 found) ===
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| ID   | Student Name         | Department         | Sem    | Subject Marks | Total     | Percent | Gr |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| 101  | Aarav Sharma         | Computer Science   | Sem 5  |  92,  88,  95 | 275 / 300 |  91.67% | A+ |
+| 102  | Ananya Iyer          | Computer Science   | Sem 5  |  96,  91,  94 | 281 / 300 |  93.67% | A+ |
+| 104  | Priya Menon          | Data Science       | Sem 6  |  85,  89,  82 | 256 / 300 |  85.33% | A  |
+| 106  | Sneha Nair           | Data Science       | Sem 6  |  90,  93,  88 | 271 / 300 |  90.33% | A+ |
+| 108  | Meera Krishnan       | Information Tech   | Sem 5  |  81,  79,  84 | 244 / 300 |  81.33% | A  |
+| 109  | Vikramaditya Rao     | Electronics        | Sem 6  |  77,  74,  79 | 230 / 300 |  76.67% | B  |
+| 111  | Arjun Patel          | Information Tech   | Sem 3  |  87,  84,  86 | 257 / 300 |  85.67% | A  |
+| 112  | Neha Gupta           | Electronics        | Sem 5  |  80,  82,  78 | 240 / 300 |  80.00% | A  |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+
+=== 3. OVERALL AVERAGE MARKS (mapToDouble + average) ===
+Average Total Marks : 238.25 / 300
+Average Percentage  : 79.42%
+
+=== 4. HIGHEST SCORER & TOP 3 TOPPERS LIST ===
+Highest Scorer: Ananya Iyer (ID: 102, Computer Science) - 281 / 300 (93.67%)
+
+Top 3 Performers:
+  Ananya Iyer        | Computer Science | 281/300 (93.67%)
+  Aarav Sharma       | Computer Science | 275/300 (91.67%)
+  Sneha Nair         | Data Science     | 271/300 (90.33%)
+
+=== 5. STUDENTS GROUPED BY DEPARTMENT (Collectors.groupingBy) ===
+
+Department: Computer Science (3 students)
+  - [101] Aarav Sharma         | Total: 275 | 91.67%
+  - [102] Ananya Iyer          | Total: 281 | 93.67%
+  - [105] Aditya Kulkarni      | Total: 203 | 67.67%
+
+Department: Data Science (3 students)
+  - [104] Priya Menon          | Total: 256 | 85.33%
+  - [106] Sneha Nair           | Total: 271 | 90.33%
+  - [110] Divya Deshmukh       | Total: 213 | 71.00%
+
+Department: Electronics (3 students)
+  - [107] Karthik Subramanian  | Total: 175 | 58.33%
+  - [109] Vikramaditya Rao     | Total: 230 | 76.67%
+  - [112] Neha Gupta           | Total: 240 | 80.00%
+
+Department: Information Tech (3 students)
+  - [103] Rohan Verma          | Total: 214 | 71.33%
+  - [108] Meera Krishnan       | Total: 244 | 81.33%
+  - [111] Arjun Patel          | Total: 257 | 85.67%
+
+=== 6. STUDENTS SORTED BY TOTAL MARKS DESCENDING (Comparator) ===
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| ID   | Student Name         | Department         | Sem    | Subject Marks | Total     | Percent | Gr |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+| 102  | Ananya Iyer          | Computer Science   | Sem 5  |  96,  91,  94 | 281 / 300 |  93.67% | A+ |
+| 101  | Aarav Sharma         | Computer Science   | Sem 5  |  92,  88,  95 | 275 / 300 |  91.67% | A+ |
+| 106  | Sneha Nair           | Data Science       | Sem 6  |  90,  93,  88 | 271 / 300 |  90.33% | A+ |
+| 111  | Arjun Patel          | Information Tech   | Sem 3  |  87,  84,  86 | 257 / 300 |  85.67% | A  |
+| 104  | Priya Menon          | Data Science       | Sem 6  |  85,  89,  82 | 256 / 300 |  85.33% | A  |
+| 108  | Meera Krishnan       | Information Tech   | Sem 5  |  81,  79,  84 | 244 / 300 |  81.33% | A  |
+| 112  | Neha Gupta           | Electronics        | Sem 5  |  80,  82,  78 | 240 / 300 |  80.00% | A  |
+| 109  | Vikramaditya Rao     | Electronics        | Sem 6  |  77,  74,  79 | 230 / 300 |  76.67% | B  |
+| 103  | Rohan Verma          | Information Tech   | Sem 4  |  72,  68,  74 | 214 / 300 |  71.33% | B  |
+| 110  | Divya Deshmukh       | Data Science       | Sem 4  |  69,  73,  71 | 213 / 300 |  71.00% | B  |
+| 105  | Aditya Kulkarni      | Computer Science   | Sem 3  |  65,  70,  68 | 203 / 300 |  67.67% | C  |
+| 107  | Karthik Subramanian  | Electronics        | Sem 4  |  58,  62,  55 | 175 / 300 |  58.33% | D  |
++------+----------------------+--------------------+--------+---------------+-----------+---------+----+
+
+=== 7. OPTIONAL SAFE STUDENT SEARCH (PRESENT & UNAVAILABLE) ===
+Lookup ID 104 -> FOUND: Student{id=104, name='Priya Menon', dept='Data Science', sem=6, marks=[85, 89, 82], total=256, pct=85.33%}
+Lookup ID 999 -> UNAVAILABLE: No student exists with ID 999
+
+=== 8. DEPARTMENT-WISE STATISTICS SUMMARY ===
+Computer Science   -> Students: 3 | >75%: 2 | Avg Marks: 253.00 (84.33%) | Topper: Ananya Iyer (281)
+Data Science       -> Students: 3 | >75%: 2 | Avg Marks: 246.67 (82.22%) | Topper: Sneha Nair (271)
+Electronics        -> Students: 3 | >75%: 2 | Avg Marks: 215.00 (71.67%) | Topper: Neha Gupta (240)
+Information Tech   -> Students: 3 | >75%: 2 | Avg Marks: 238.33 (79.44%) | Topper: Arjun Patel (257)
+
+Immutability Verified: List.copyOf() rejected external mutation (UnsupportedOperationException).
+
+=== 9. ASYNCHRONOUS REPORT GENERATION (CompletableFuture) ===
+[Main Thread: main] Triggering async performance report...
+[Main Thread: main] Main thread stays unblocked while report compiles...
+
+====================================================================================================
+               STUDENT PERFORMANCE ANALYTICS REPORT (ASYNC VIA COMPLETABLEFUTURE)
+====================================================================================================
+Generated At       : 2026-12-10 20:40:15
+Generated On Thread: analytics-report-worker
+Total Students     : 12
+Scorers > 75%      : 8
+Overall Avg Marks  : 238.25 / 300 (79.42%)
+Overall Topper     : Ananya Iyer (ID: 102, Computer Science, Total: 281/300, 93.67%)
+----------------------------------------------------------------------------------------------------
+DEPARTMENT-WISE PERFORMANCE SUMMARY
++--------------------+-------+---------------+-----------+----------+----------------------------------+
+| Department         | Count | Distinctions  | Avg Total | Avg Pct  | Department Topper                |
++--------------------+-------+---------------+-----------+----------+----------------------------------+
+| Computer Science   |     3 |      2 (>75%) |    253.00 |   84.33% | Ananya Iyer (281/300, 93.67%)    |
+| Data Science       |     3 |      2 (>75%) |    246.67 |   82.22% | Sneha Nair (271/300, 90.33%)     |
+| Electronics        |     3 |      2 (>75%) |    215.00 |   71.67% | Neha Gupta (240/300, 80.00%)     |
+| Information Tech   |     3 |      2 (>75%) |    238.33 |   79.44% | Arjun Patel (257/300, 85.67%)    |
++--------------------+-------+---------------+-----------+----------+----------------------------------+
+====================================================================================================
+

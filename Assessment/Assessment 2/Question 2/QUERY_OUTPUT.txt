@@ -1,0 +1,179 @@
+=== 01_schema_and_seed.sql ===
+Created Student, Course, Enrollment, Payment tables and seeded 12 students, 6 courses, 17 enrollments, 15 payments.
+
+=== EXPLAIN BEFORE COMPOSITE INDEX ===
+SELECT
+    "enrollment_id",
+    "student_id",
+    "course_id",
+    "enrollment_date",
+    "status"
+FROM "public"."enrollment"
+    /* public.enrollment.tableScan */
+WHERE ("status" = 'COMPLETED')
+    AND ("enrollment_date" >= DATE '2026-08-02')
+
+=== 02_queries_views_indexes.sql ===
+
+-- TASK 3: Retrieve students belonging to a particular department using WHERE
+student_id | student_name | department | email | admission_date
+101 | Aarav Sharma | Computer Science | aarav.sharma@edu.in | 2024-07-10
+102 | Ananya Iyer | Computer Science | ananya.iyer@edu.in | 2024-07-12
+105 | Aditya Kulkarni | Computer Science | aditya.k@edu.in | 2025-01-18
+109 | Vikramaditya Rao | Computer Science | vikram.rao@edu.in | 2023-08-11
+Rows: 4
+
+-- TASK 4: Display courses with fees between 5,000 and 20,000 using BETWEEN
+course_id | course_name | category | course_fee
+206 | Cloud Kubernetes Mastery | Cloud | 9500.00
+202 | SQL & Database Architecture | Databases | 12000.00
+203 | Applied Data Science | Analytics | 15500.00
+201 | Java Full Stack Development | Software Engineering | 18000.00
+Rows: 4
+
+-- TASK 5: Retrieve students enrolled in multiple courses using INNER JOIN (+ subquery)
+student_id | student_name | department | course_name | enrollment_date | status
+101 | Aarav Sharma | Computer Science | Java Full Stack Development | 2026-08-01 | COMPLETED
+101 | Aarav Sharma | Computer Science | SQL & Database Architecture | 2026-08-02 | ENROLLED
+102 | Ananya Iyer | Computer Science | Java Full Stack Development | 2026-08-01 | COMPLETED
+102 | Ananya Iyer | Computer Science | SQL & Database Architecture | 2026-08-02 | COMPLETED
+102 | Ananya Iyer | Computer Science | Spring Boot Microservices | 2026-08-05 | ENROLLED
+103 | Rohan Verma | Information Tech | SQL & Database Architecture | 2026-08-03 | COMPLETED
+103 | Rohan Verma | Information Tech | Spring Boot Microservices | 2026-08-06 | ENROLLED
+104 | Priya Menon | Data Science | SQL & Database Architecture | 2026-08-03 | COMPLETED
+104 | Priya Menon | Data Science | Applied Data Science | 2026-08-04 | ENROLLED
+105 | Aditya Kulkarni | Computer Science | Java Full Stack Development | 2026-08-02 | ENROLLED
+105 | Aditya Kulkarni | Computer Science | Git & Linux Essentials | 2026-08-07 | ENROLLED
+106 | Sneha Nair | Data Science | Applied Data Science | 2026-08-04 | COMPLETED
+106 | Sneha Nair | Data Science | SQL & Database Architecture | 2026-08-05 | ENROLLED
+108 | Meera Krishnan | Information Tech | Applied Data Science | 2026-08-07 | ENROLLED
+108 | Meera Krishnan | Information Tech | Git & Linux Essentials | 2026-08-08 | ENROLLED
+Rows: 15
+
+-- TASK 6: Display ALL students, including those not enrolled in any course (LEFT JOIN)
+student_id | student_name | department | course_name | enrollment_date | status
+101 | Aarav Sharma | Computer Science | Java Full Stack Development | 2026-08-01 | COMPLETED
+101 | Aarav Sharma | Computer Science | SQL & Database Architecture | 2026-08-02 | ENROLLED
+102 | Ananya Iyer | Computer Science | Java Full Stack Development | 2026-08-01 | COMPLETED
+102 | Ananya Iyer | Computer Science | SQL & Database Architecture | 2026-08-02 | COMPLETED
+102 | Ananya Iyer | Computer Science | Spring Boot Microservices | 2026-08-05 | ENROLLED
+103 | Rohan Verma | Information Tech | SQL & Database Architecture | 2026-08-03 | COMPLETED
+103 | Rohan Verma | Information Tech | Spring Boot Microservices | 2026-08-06 | ENROLLED
+104 | Priya Menon | Data Science | SQL & Database Architecture | 2026-08-03 | COMPLETED
+104 | Priya Menon | Data Science | Applied Data Science | 2026-08-04 | ENROLLED
+105 | Aditya Kulkarni | Computer Science | Java Full Stack Development | 2026-08-02 | ENROLLED
+105 | Aditya Kulkarni | Computer Science | Git & Linux Essentials | 2026-08-07 | ENROLLED
+106 | Sneha Nair | Data Science | Applied Data Science | 2026-08-04 | COMPLETED
+106 | Sneha Nair | Data Science | SQL & Database Architecture | 2026-08-05 | ENROLLED
+107 | Karthik Subramanian | Electronics | Java Full Stack Development | 2026-08-06 | ENROLLED
+108 | Meera Krishnan | Information Tech | Applied Data Science | 2026-08-07 | ENROLLED
+108 | Meera Krishnan | Information Tech | Git & Linux Essentials | 2026-08-08 | ENROLLED
+109 | Vikramaditya Rao | Computer Science | Java Full Stack Development | 2026-08-09 | ENROLLED
+110 | Divya Deshmukh | Electronics | Not Enrolled | null | NO_ENROLLMENT
+111 | Arjun Patel | Information Tech | Not Enrolled | null | NO_ENROLLMENT
+112 | Neha Gupta | Data Science | Not Enrolled | null | NO_ENROLLMENT
+Rows: 20
+
+-- TASK 7: Course-wise enrollment report using GROUP BY and COUNT()
+course_id | course_name | category | course_fee | total_enrollments
+201 | Java Full Stack Development | Software Engineering | 18000.00 | 5
+202 | SQL & Database Architecture | Databases | 12000.00 | 5
+203 | Applied Data Science | Analytics | 15500.00 | 3
+204 | Spring Boot Microservices | Backend | 24500.00 | 2
+205 | Git & Linux Essentials | DevOps | 4200.00 | 2
+206 | Cloud Kubernetes Mastery | Cloud | 9500.00 | 0
+Rows: 6
+
+-- TASK 8: Display courses having more than 3 enrollments using HAVING
+course_id | course_name | category | total_enrollments
+201 | Java Full Stack Development | Software Engineering | 5
+202 | SQL & Database Architecture | Databases | 5
+Rows: 2
+
+-- TASK 9: Calculate total revenue collected from successful payments using SUM()
+successful_payment_count | total_revenue_collected
+13 | 203000.00
+Rows: 1
+enrollment_id | student_name | course_name | enrollment_date | payment_status
+1001 | Aarav Sharma | Java Full Stack Development | 2026-08-01 | SUCCESS
+1002 | Aarav Sharma | SQL & Database Architecture | 2026-08-02 | SUCCESS
+1003 | Ananya Iyer | Java Full Stack Development | 2026-08-01 | SUCCESS
+1004 | Ananya Iyer | SQL & Database Architecture | 2026-08-02 | SUCCESS
+1005 | Ananya Iyer | Spring Boot Microservices | 2026-08-05 | PENDING
+1006 | Rohan Verma | SQL & Database Architecture | 2026-08-03 | SUCCESS
+1007 | Rohan Verma | Spring Boot Microservices | 2026-08-06 | SUCCESS
+1008 | Priya Menon | SQL & Database Architecture | 2026-08-03 | SUCCESS
+1009 | Priya Menon | Applied Data Science | 2026-08-04 | SUCCESS
+1010 | Aditya Kulkarni | Java Full Stack Development | 2026-08-02 | SUCCESS
+1011 | Aditya Kulkarni | Git & Linux Essentials | 2026-08-07 | FAILED
+1012 | Sneha Nair | Applied Data Science | 2026-08-04 | SUCCESS
+1013 | Sneha Nair | SQL & Database Architecture | 2026-08-05 | SUCCESS
+1014 | Karthik Subramanian | Java Full Stack Development | 2026-08-06 | SUCCESS
+1015 | Meera Krishnan | Applied Data Science | 2026-08-07 | SUCCESS
+1016 | Meera Krishnan | Git & Linux Essentials | 2026-08-08 | UNPAID
+1017 | Vikramaditya Rao | Java Full Stack Development | 2026-08-09 | UNPAID
+Rows: 17
+PLAN
+SELECT
+    "enrollment_id",
+    "student_id",
+    "course_id",
+    "enrollment_date",
+    "status"
+FROM "public"."enrollment"
+    /* public.idx_enrollment_status_date: status = 'COMPLETED'
+        AND enrollment_date >= DATE '2026-08-02'
+     */
+WHERE ("status" = 'COMPLETED')
+    AND ("enrollment_date" >= DATE '2026-08-02')
+Rows: 1
+
+-- TASK 13: Identify students who have enrolled but not completed payment
+student_id | student_name | email | course_name | enrollment_id | enrollment_date | payment_status
+102 | Ananya Iyer | ananya.iyer@edu.in | Spring Boot Microservices | 1005 | 2026-08-05 | PENDING
+105 | Aditya Kulkarni | aditya.k@edu.in | Git & Linux Essentials | 1011 | 2026-08-07 | FAILED
+108 | Meera Krishnan | meera.k@edu.in | Git & Linux Essentials | 1016 | 2026-08-08 | NOT_INITIATED
+109 | Vikramaditya Rao | vikram.rao@edu.in | Java Full Stack Development | 1017 | 2026-08-09 | NOT_INITIATED
+Rows: 4
+
+=== 03_transactions_and_crud.sql ===
+
+-- TASK 12 & CRUD: TRANSACTION DEMONSTRATION USING ROLLBACK AND COMMIT
+
+-- PART A: ROLLBACK DEMONSTRATION (Enrollment + Failed Payment Abort)
+enrollments_before_rollback
+17
+Rows: 1
+payments_before_rollback
+15
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+
+-- Verify uncommitted rows inside the active transaction
+enrollment_id | student_id | course_id | status
+1018 | 111 | 206 | ENROLLED
+Rows: 1
+[TRANSACTION] ROLLBACK executed
+
+-- Confirm counts remain unchanged (17 enrollments, 15 payments)
+enrollments_after_rollback
+17
+Rows: 1
+payments_after_rollback
+15
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+[TRANSACTION] COMMIT executed
+
+-- Verify committed records and updated revenue after COMMIT
+enrollment_id | student_name | course_name | status | amount | payment_status
+1019 | Arjun Patel | Cloud Kubernetes Mastery | COMPLETED | 9500.00 | SUCCESS
+Rows: 1
+enrollments_after_commit
+18
+Rows: 1
+updated_total_revenue
+212500.00
+Rows: 1
