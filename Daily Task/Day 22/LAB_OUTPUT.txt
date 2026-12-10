@@ -1,0 +1,36 @@
+=== 1. INITIAL SEED BALANCES ===
+101 | AC-1001 | Aarav Sharma    | 50000.00
+102 | AC-1002 | Priya Menon     | 20000.00
+103 | AC-1003 | Rohan Verma     | 15000.00
+104 | AC-1004 | Sneha Nair      | 10000.00
+
+=== 2. VALID TRANSFER WITH COMMIT (101 -> 102, 5000.00) ===
+Transfer COMMIT succeeded.
+101 | AC-1001 | Aarav Sharma    | 45000.00
+102 | AC-1002 | Priya Menon     | 25000.00
+103 | AC-1003 | Rohan Verma     | 15000.00
+104 | AC-1004 | Sneha Nair      | 10000.00
+
+=== 3. FORCED FAILURE WITH ROLLBACK (Account 103) ===
+Uncommitted balance inside tx for 103: 12000.00
+Forced failure caught: Check constraint violation: "CONSTRAINT_809D: "; SQL statement:
+ROLLBACK executed.
+Balance for 103 after ROLLBACK: 15000.00
+
+=== 4. TWO-SESSION LOST UPDATE DEMO (Account 102, starts at 25000.00) ===
+[Session A] Read balance (no lock): 25000.00
+[Session B] Read stale balance (not blocked): 25000.00
+[Session A] Deposited +3000.00 -> committed balance = 28000.00
+[Session B] Deposited +2000.00 using stale read -> committed balance = 27000.00
+Observed balance of 102 (LOST UPDATE): 27000.00 (Expected 30000.00, lost +3000.00!)
+
+=== 5. TWO-SESSION FIX WITH SELECT ... FOR UPDATE (Account 104, starts at 10000.00) ===
+[Session A] Locked & read 10000.00, committed +3000.00 -> 13000.00
+[Session B] Waited ~303ms for lock, read fresh 13000.00, committed +2000.00 -> 15000.00
+Final balance of 104 (NO LOST UPDATE): 15000.00 (Matches 10000.00 + 3000.00 + 2000.00 = 15000.00!)
+
+=== 6. FINAL ACCOUNT BALANCES & LEDGER ===
+101 | AC-1001 | Aarav Sharma    | 45000.00
+102 | AC-1002 | Priya Menon     | 27000.00
+103 | AC-1003 | Rohan Verma     | 15000.00
+104 | AC-1004 | Sneha Nair      | 15000.00

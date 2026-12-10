@@ -1,4 +1,4 @@
-USE assignment5_student_db;
+ myUSE assignment5_student_db;
 
 -- ============================================================================
 -- REQUIREMENT 6: TRANSACTION DEMONSTRATION USING ROLLBACK AND COMMIT
