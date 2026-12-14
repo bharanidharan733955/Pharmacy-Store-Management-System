@@ -1,0 +1,207 @@
+=== 01_schema_and_seed.sql ===
+3NF Pharmacy schema created (9 tables) and seed records inserted cleanly.
+
+=== EXPLAIN BEFORE INDEXES (for Criterion 6 comparison) ===
+PLAN
+SELECT
+    "batch_number",
+    "expiry_date",
+    "quantity"
+FROM "public"."batches"
+    /* public.fk_batch_medicine_INDEX_E: medicine_id = 'M101' */
+WHERE ("expiry_date" >= DATE '2026-12-12')
+    AND ("medicine_id" = 'M101')
+    AND ("quarantined" = FALSE)
+ORDER BY 2
+Rows: 1
+PLAN
+SELECT
+    "invoice_id",
+    "billed_by",
+    "total_amount",
+    "billed_at"
+FROM "public"."invoices"
+    /* public.invoices.tableScan */
+WHERE ("status" = 'PAID')
+    AND ("billed_at" >= TIMESTAMP '2026-12-08 00:00:00')
+Rows: 1
+
+=== 02_crud_views_indexes_and_10_queries.sql ===
+
+-- 10 TRAINER-GIVEN BUSINESS QUESTIONS (Criteria 3, 4, 5, 6, 8)
+
+-- Q1 [WHERE + LIKE + ORDER BY]: Find prescription-only medicines matching '%Antibiotic%'
+
+--    or '%Analgesic%' categories whose unit_price >= 40.00, sorted by unit_price DESC.
+id | name | category | unit_price | requires_prescription
+M104 | Morphine Sulfate 10mg | Narcotic/Analgesic | 120.00 | true
+M105 | Azithromycin 500mg | Antibiotic | 68.00 | true
+M102 | Amoxicillin 250mg | Antibiotic | 45.00 | true
+Rows: 3
+
+-- Q2 [IN + BETWEEN + ORDER BY + LIMIT]: Top 5 FEFO saleable batches expiring between
+
+--    '2026-12-12' and '2027-12-31' for categories IN ('Analgesic', 'Antibiotic', 'Narcotic/Analgesic').
+batch_number | medicine_name | category | expiry_date | quantity
+B2025-X | Paracetamol 500mg | Analgesic | 2027-02-12 | 40
+B2026-AZ | Azithromycin 500mg | Antibiotic | 2027-03-15 | 45
+B2026-A | Paracetamol 500mg | Analgesic | 2027-06-12 | 140
+B2026-B | Amoxicillin 250mg | Antibiotic | 2027-12-12 | 190
+Rows: 4
+
+-- Q3 [INNER JOIN]: Audit all PAID invoices with cashier/pharmacist name, batch, medicine, and line total.
+invoice_id | billed_at | billed_by_staff | medicine_name | batch_number | quantity | unit_price | line_total
+INV-1001 | 2026-12-06 09:30:00.0 | Emily Watson (Chief Cashier) | Paracetamol 500mg | B2026-A | 10 | 15.50 | 155.00
+INV-1002 | 2026-12-08 12:10:00.0 | Emily Watson (Chief Cashier) | Paracetamol 500mg | B2025-X | 10 | 15.50 | 155.00
+INV-1003 | 2026-12-09 15:20:00.0 | John Doe (Lead Pharmacist) | Amoxicillin 250mg | B2026-B | 10 | 45.00 | 450.00
+INV-1004 | 2026-12-10 17:05:00.0 | Emily Watson (Chief Cashier) | Morphine Sulfate 10mg | B2026-M | 5 | 120.00 | 600.00
+Rows: 4
+
+-- Q4 [LEFT JOIN + IS NULL]: Identify catalog medicines that have zero PAID invoice line sales.
+id | name | category | unit_price
+M103 | Cetirizine 10mg | Antihistamine | 12.00
+M105 | Azithromycin 500mg | Antibiotic | 68.00
+M106 | Insulin Glargine Pen | Endocrinology | 450.00
+Rows: 3
+
+-- Q5 [RIGHT JOIN]: Audit all registered suppliers and any incoming purchase orders
+
+--    (ensures inactive/unpurchased supplier S103 still appears).
+supplier_id | supplier_name | contact_person | purchase_id | batch_number | received_qty
+S101 | Apex Pharma Dist | Rajesh Kumar | PUR-1001 | B2026-A | 150
+S101 | Apex Pharma Dist | Rajesh Kumar | PUR-1003 | B2026-M | 80
+S102 | Med Life Logistics | Anitha Rao | PUR-1002 | B2026-B | 200
+S102 | Med Life Logistics | Anitha Rao | PUR-1004 | B2026-AZ | 45
+S103 | CureWell Imports | Suresh Babu | NO_PURCHASES_YET | null | 0
+Rows: 5
+
+-- Q6 [FULL JOIN emulated with UNION in MySQL]: Reconcile purchased batches vs billed batches
+
+--    across purchase_logs and invoice_items (shows both-side matches, purchased-only, and opening-stock-sold).
+batch_number | purchase_id | invoice_id | batch_lifecycle_state
+B2025-X | null | INV-1002 | OPENING_STOCK_SOLD
+B2026-A | PUR-1001 | INV-1001 | PURCHASED_AND_SOLD
+B2026-AZ | PUR-1004 | null | PURCHASED_NOT_SOLD
+B2026-B | PUR-1002 | INV-1003 | PURCHASED_AND_SOLD
+B2026-B | PUR-1002 | INV-1005 | PURCHASED_AND_SOLD
+B2026-M | PUR-1003 | INV-1004 | PURCHASED_AND_SOLD
+Rows: 6
+
+-- Q7 [GROUP BY + COUNT + SUM + AVG]: Category-wise PAID sales metrics.
+category | line_count | units_sold | total_revenue | avg_line_value
+Narcotic/Analgesic | 1 | 5 | 600.00 | 600.00
+Antibiotic | 1 | 10 | 450.00 | 450.00
+Analgesic | 2 | 20 | 310.00 | 155.00
+Rows: 3
+
+-- Q8 [GROUP BY + HAVING]: Categories generating > 300.00 PAID revenue with at least 10 units sold.
+category | units_sold | total_revenue
+Antibiotic | 10 | 450.00
+Analgesic | 20 | 310.00
+Rows: 2
+
+-- Q9 [REPORTING VIEW]: Query vw_pharmacy_inventory_health to flag low-stock or expired items.
+medicine_id | medicine_name | category | saleable_units | expired_or_quarantined_units | reorder_level | stock_status
+M101 | Paracetamol 500mg | Analgesic | 180 | 0 | 100 | HEALTHY
+M102 | Amoxicillin 250mg | Antibiotic | 190 | 0 | 80 | HEALTHY
+M103 | Cetirizine 10mg | Antihistamine | 0 | 30 | 50 | CRITICAL_OUT_OF_STOCK
+M104 | Morphine Sulfate 10mg | Narcotic/Analgesic | 75 | 0 | 40 | HEALTHY
+M105 | Azithromycin 500mg | Antibiotic | 45 | 0 | 60 | REORDER_NEEDED
+M106 | Insulin Glargine Pen | Endocrinology | 0 | 0 | 25 | CRITICAL_OUT_OF_STOCK
+Rows: 6
+
+-- Q10 [EXPLAIN JUSTIFICATION FOR INDEXES]: Inspect optimizer plans for both indexes.
+PLAN
+SELECT
+    "batch_number",
+    "expiry_date",
+    "quantity"
+FROM "public"."batches"
+    /* public.idx_batches_fefo: expiry_date >= DATE '2026-12-12'
+        AND medicine_id = 'M101'
+        AND quarantined = FALSE
+     */
+WHERE ("expiry_date" >= DATE '2026-12-12')
+    AND ("medicine_id" = 'M101')
+    AND ("quarantined" = FALSE)
+ORDER BY 2
+Rows: 1
+PLAN
+SELECT
+    "invoice_id",
+    "billed_by",
+    "total_amount",
+    "billed_at"
+FROM "public"."invoices"
+    /* public.idx_invoices_status_billed: status = 'PAID'
+        AND billed_at >= TIMESTAMP '2026-12-08 00:00:00'
+     */
+WHERE ("status" = 'PAID')
+    AND ("billed_at" >= TIMESTAMP '2026-12-08 00:00:00')
+Rows: 1
+
+=== 03_transactions_and_ai_validation.sql ===
+
+-- CRITERION 7: MULTI-TABLE TRANSACTIONS (COMMIT & ROLLBACK)
+
+-- PART A: VALID MULTI-TABLE BILLING WITH COMMIT (FEFO Sale on B2025-X)
+batch_number | quantity
+B2025-X | 40
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+[TRANSACTION] COMMIT executed
+batch_number | quantity
+B2025-X | 30
+Rows: 1
+invoice_id | total_amount | status
+INV-1006 | 155.00 | PAID
+Rows: 1
+
+[TRANSACTION] START TRANSACTION
+[TRANSACTION] ROLLBACK executed
+orphan_inv_1007_count
+0
+Rows: 1
+batch_number | quantity
+B2025-X | 30
+Rows: 1
+
+-- CRITERION 9: AI-GENERATED SQL VALIDATION (WRONG VS CORRECTED)
+
+-- Requirement: Find all medicines whose non-expired, non-quarantined saleable
+
+--              stock is strictly below their reorder_level.
+
+-- [WRONG AI / COPILOT SQL]
+
+-- Defects:
+
+--   1. INNER JOIN drops M106 (Insulin Glargine Pen, 0 batches).
+
+--   2. Missing (b.quarantined = FALSE AND b.expiry_date >= '2026-12-12') causes
+
+--      expired batch B2024-EXP (qty 30) to count toward M103 (reorder 50)
+
+--      or inflates totals when expired stock exists.
+id | name | reported_stock | reorder_level
+M103 | Cetirizine 10mg | 30 | 50
+M105 | Azithromycin 500mg | 45 | 60
+Rows: 2
+
+-- [CORRECTED SQL]
+
+-- Fixes:
+
+--   1. LEFT JOIN retains zero-batch medicine M106.
+
+--   2. Join filter excludes quarantined and expired batches (< '2026-12-12').
+id | name | saleable_stock | reorder_level
+M103 | Cetirizine 10mg | 0 | 50
+M105 | Azithromycin 500mg | 45 | 60
+M106 | Insulin Glargine Pen | 0 | 25
+Rows: 3
+
+=== CONSTRAINT & CASCADE VERIFICATION ===
+PASS [chk_med_unit_price rejected -10.00]: Check constraint violation: "chk_med_unit_price: "; SQL statement:
+PASS [chk_inv_status rejected 'UNKNOWN']: Check constraint violation: "chk_inv_status: "; SQL statement:

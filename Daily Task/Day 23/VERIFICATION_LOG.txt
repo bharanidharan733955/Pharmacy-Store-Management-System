@@ -1,0 +1,31 @@
+====================================================================
+   DAY 23: STREAM PIPELINES & SQL REPORTS VERIFICATION LOG
+====================================================================
+
+--- PART 1: JAVA STREAM PIPELINES (KNOWN TEST DATASET) ---
+CAUGHT ERROR [Stream 1 (Initial Draft)]:
+  Expected: {Analgesic=1800.0, Antibiotic=1400.0, Antihistamine=1200.0}
+  Actual  : {Analgesic=2700.0, Antibiotic=1400.0, Antihistamine=1200.0, Vitamin=600.0}
+PASS [Stream 1 (Corrected)] -> {Analgesic=1800.0, Antibiotic=1400.0, Antihistamine=1200.0}
+CAUGHT ERROR [Stream 2 (Initial Draft)]:
+  Expected: [Azithromycin, Cetirizine]
+  Actual  : [Vitamin C]
+PASS [Stream 2 (Corrected)] -> [Azithromycin, Cetirizine]
+CAUGHT ERROR [Stream 3 (Initial Draft)]:
+  Expected: [Cefixime, Paracetamol]
+  Actual  : [Cefixime, Vitamin D3]
+PASS [Stream 3 (Corrected)] -> [Cefixime, Paracetamol]
+
+--- PART 2: SQL REPORTS (H2 MODE=MySQL KNOWN DATASET) ---
+CAUGHT ERROR [SQL Report 1 (Initial Draft)]:
+  Expected: [101|Aarav Sharma|2|2500.00, 102|Priya Menon|1|1200.00, 103|Rohan Verma|0|0.00, 104|Sneha Nair|0|0.00, 105|Vikram Rao|0|0.00]
+  Actual  : [101|Aarav Sharma|2|2500.00, 102|Priya Menon|1|1200.00]
+PASS [SQL Report 1 (Corrected)] -> [101|Aarav Sharma|2|2500.00, 102|Priya Menon|1|1200.00, 103|Rohan Verma|0|0.00, 104|Sneha Nair|0|0.00, 105|Vikram Rao|0|0.00]
+CAUGHT ERROR [SQL Report 2 (Initial Draft)]:
+  Expected: [Analgesic|1500.00, Antihistamine|1200.00]
+  Actual  : []
+PASS [SQL Report 2 (Corrected)] -> [Analgesic|1500.00, Antihistamine|1200.00]
+CAUGHT ERROR [SQL Report 3 (Initial Draft)]:
+  Expected: [M102|Amoxicillin 250mg|0|20, M103|Cetirizine 10mg|10|25, M104|Vitamin D3 60K|0|15]
+  Actual  : [M103|Cetirizine 10mg|10|25]
+PASS [SQL Report 3 (Corrected)] -> [M102|Amoxicillin 250mg|0|20, M103|Cetirizine 10mg|10|25, M104|Vitamin D3 60K|0|15]

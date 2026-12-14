@@ -27,6 +27,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Override PostgreSQL driver version cleanly at parent BOM level -->
+            <dependency>
+                <groupId>org.postgresql</groupId>
+                <artifactId>postgresql</artifactId>
+                <version>42.7.15</version>
+            </dependency>
+
             <!-- Spring Boot BOM -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>

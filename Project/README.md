@@ -1,62 +1,104 @@
-# 💊 Pharmacy Store Management System (Multi-Module Maven Project)
+# 💊 Pharmacy Store Management System (Full-Stack Multi-Module Project)
 
-A production-oriented **Java Pharmacy Store Management System** designed to manage medicines, suppliers, batch-wise inventory, purchase entries, FEFO batch selection, POS billing, invoices, expiry tracking, and sales reports.
-
-This project is structured as a **Multi-Module Maven Project** with a Parent POM ready for submodules and expansion (`pharmacy-core`, `pharmacy-cli`).
+A full-stack **Pharmacy Store Management System** built with **Java 21**, **Spring Boot 3.3.4**, **Spring Data JPA**, **PostgreSQL**, **Spring Security (JWT)**, and **React 18 + Tailwind CSS**.
 
 ---
 
-## 📌 Project Architecture & Modules
+## 📁 Project Folder Structure
 
 ```text
-pharmacy-store-management-system (Parent POM)
+Project/
+├── pom.xml                                  # Multi-module Maven parent POM (Java 21, Spring Boot 3.3.4 BOM)
+├── mvn.cmd / mvn.ps1                        # Maven wrapper helpers
+├── README.md
+├── docs/
+│   ├── postgres_setup.sql                   # PostgreSQL database creation script (pharmacy_db)
+│   └── REQUIREMENTS_TRACEABILITY.md         # Requirements, API, security & test traceability matrix
 │
-├── pharmacy-core/       (Domain Models, Service Layer, FR Business Logic)
-│   ├── model/ (Medicine, Supplier, Batch, Invoice, UserRole)
-│   └── service/ (PharmacyService handling FR-1 to FR-9)
+├── pharmacy-core/                           # Core domain models, FEFO rules, discount strategies & unit tests
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/pharmacy/core/
+│       │   ├── exception/                   # BusinessRuleException, ExpiredBatchException, InsufficientStockException, ...
+│       │   ├── model/                       # Medicine, Supplier, Batch, Invoice, User, UserRole, ...
+│       │   ├── service/                     # PharmacyService (FEFO core business logic)
+│       │   └── strategy/                    # DiscountStrategy implementations
+│       └── test/java/com/pharmacy/core/     # 28 JUnit 5 domain unit tests
 │
-└── pharmacy-cli/        (Interactive Console CLI Menu Module)
-    └── com.pharmacy.cli.PharmacyConsoleApp (Console Menu with 1 option per FR)
+├── pharmacy-cli/                            # Interactive console CLI application (FR-1 to FR-10)
+│   ├── pom.xml
+│   └── src/main/java/com/pharmacy/cli/
+│       ├── Main.java
+│       └── PharmacyConsoleApp.java
+│
+├── pharmacy-web/                            # Spring Boot REST API, Security, JPA Persistence & Integration Tests
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/pharmacy/web/
+│       │   ├── controller/                  # AuthController, BatchController, DashboardController, InvoiceController, MedicineController, SupplierController
+│       │   ├── entity/                      # UserAccountEntity, MedicineEntity, SupplierEntity, BatchEntity, PurchaseLogEntity, InvoiceEntity
+│       │   ├── repository/                  # Spring Data JPA repositories (6 interfaces)
+│       │   ├── service/                     # PharmacyWebService (@Transactional business logic & seeding)
+│       │   ├── dto/                         # Request/Response & role dashboard DTOs
+│       │   ├── exception/                   # GlobalExceptionHandler, ErrorResponse, FieldErrorDetail
+│       │   ├── config/                      # SecurityConfig
+│       │   ├── security/                    # JwtTokenProvider, JwtAuthenticationFilter, CorrelationIdFilter, Auth handlers
+│       │   └── PharmacyWebApplication.java  # Spring Boot entry point
+│       ├── main/resources/
+│       │   ├── application.properties       # PostgreSQL datasource (pharmacy_db) & JWT configuration
+│       │   └── application-h2.properties    # Optional in-memory H2 fallback (--spring.profiles.active=h2)
+│       └── test/
+│           ├── java/com/pharmacy/web/       # BusinessRuleBillingTest, SecurityAndExceptionHandlingTest (15 tests)
+│           └── resources/application.properties
+│
+└── pharmacy-frontend/                       # React 18 + Vite + Tailwind CSS SPA
+    ├── package.json
+    ├── vite.config.js
+    └── src/
+        ├── components/                      # Layout (AppLayout, Sidebar, Navbar), common (ErrorBoundary, StatusBadge, Modals)
+        ├── context/                         # AuthContext, ToastContext
+        ├── pages/                           # Login, Admin/Pharmacist/Cashier Dashboards, Medicines, Suppliers, Purchases, Invoices, Expiry, Reports
+        ├── services/                        # api.js (centralized REST client)
+        └── test/                            # DashboardAndRules.test.jsx (9 Vitest tests)
 ```
 
 ---
 
-## 📋 Functional Requirements (FR) & Console Menu Mapping
+## 👥 Roles & Demo Credentials
 
-The console interface provides **one dedicated menu option per Functional Requirement (FR)**:
-
-| Menu Option | Functional Requirement (FR) | Description |
-|---|---|---|
-| **Option 1** | **[FR-1] Medicine Management** | View registered medicines, add new medicines, unit prices, and Rx requirements. |
-| **Option 2** | **[FR-2] Supplier Management** | View and add suppliers, contact details, and logistics partners. |
-| **Option 3** | **[FR-3] Purchase Entry & Orders** | Record incoming stock purchases against suppliers and create batches. |
-| **Option 4** | **[FR-4] Batch Creation & FEFO** | Track stock batches using **FEFO (First Expiry, First Out)** selection. |
-| **Option 5** | **[FR-5] Inventory Management** | Monitor batch-wise stock levels, quantities, and availability across items. |
-| **Option 6** | **[FR-6] POS Billing & Invoicing** | Process customer sales using FEFO stock deduction and generate invoices. |
-| **Option 7** | **[FR-7] Sales & Stock Reports** | View sales history, invoice logs, and cumulative revenue statistics. |
-| **Option 8** | **[FR-8] Expiry & Returns** | Detect expired batches automatically for supplier returns processing. |
-| **Option 9** | **[FR-9] Role & Access Control** | Switch active user roles (**Admin**, **Pharmacist**, **Cashier**). |
-| **Option 10** | **Exit System** | Cleanly terminate session. |
+| Role | Username | Password | Scope |
+|---|---|---|---|
+| `ADMIN` | `admin` | `admin123` | Full catalog, suppliers, staff dashboards, reports & billing |
+| `PHARMACIST` | `pharmacist` | `pharma123` | Medicine catalog, purchase intake, FEFO inventory, expiry quarantine & billing |
+| `CASHIER` | `cashier` | `cashier123` | Cashier dashboard, medicine search, POS billing & invoices |
 
 ---
 
-## 🛠️ How to Build and Run
+## 🛠️ Build, Test & Run
 
-### 1. Build Multi-Module Project (Parent & Submodules):
-```bash
-mvn clean package
+### 1. Create PostgreSQL Database (one-time)
+```powershell
+& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -f "Project\docs\postgres_setup.sql"
 ```
 
-### 2. Run Unit Tests across all modules:
-```bash
-mvn test
+### 2. Build & Run All Backend Tests
+```powershell
+cd Project
+.\mvn.ps1 test
+.\mvn.ps1 package -DskipTests
 ```
 
-### 3. Launch Console Application:
-```bash
-java -jar pharmacy-cli/target/pharmacy-cli-1.0-SNAPSHOT.jar
+### 3. Run Backend (`http://localhost:8080`) & Frontend (`http://localhost:5173`)
+```powershell
+# Terminal 1 (Backend)
+$env:DB_PASSWORD = "your_postgres_password"
+java -jar "Project\pharmacy-web\target\pharmacy-web-1.0-SNAPSHOT.jar"
+
+# Terminal 2 (Frontend)
+npm --prefix "Project\pharmacy-frontend" run dev
 ```
-Or via Maven:
-```bash
-mvn exec:java -pl pharmacy-cli
+
+### 4. Run Frontend Tests
+```powershell
+npm --prefix "Project\pharmacy-frontend" test
 ```

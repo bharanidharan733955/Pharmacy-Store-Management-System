@@ -1,9 +1,5 @@
 package com.analytics.app;
 
-import com.analytics.model.DepartmentStats;
-import com.analytics.model.Student;
-import com.analytics.service.StudentAnalyticsService;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,6 +8,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+
+import com.analytics.model.DepartmentStats;
+import com.analytics.model.Student;
+import com.analytics.service.StudentAnalyticsService;
 
 /**
  * Console entry point demonstrating all Student Performance Analytics requirements.
@@ -42,7 +42,7 @@ public class StudentPerformanceApp {
         StudentAnalyticsService service = new StudentAnalyticsService(seedStudents)
                 .addStudent(new Student(112, "Neha Gupta", "Electronics", 5, List.of(80, 82, 78)));
 
-        // Functional helpers (Lambdas & Method References)
+       
         Consumer<Student> printRow = s -> System.out.println(s.toFormattedRow());
         Predicate<Student> scoredAbove75 = s -> s.getPercentage() > 75.0;
 
