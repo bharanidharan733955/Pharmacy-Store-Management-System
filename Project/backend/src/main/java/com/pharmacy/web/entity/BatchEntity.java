@@ -27,6 +27,23 @@ public class BatchEntity {
     @Column(nullable = false)
     private boolean quarantined;
 
+    @Column(length = 30)
+    private String expiryDisposition;
+
+    @Column(length = 60)
+    private String declaredExpiredBy;
+
+    @Column(length = 30)
+    private String declaredExpiredAt;
+
+    @Column(length = 60)
+    private String returnedBy;
+
+    @Column(length = 30)
+    private String returnedAt;
+
+    private Integer returnedQuantity;
+
     protected BatchEntity() {
     }
 
@@ -68,5 +85,56 @@ public class BatchEntity {
 
     public boolean isExpired() {
         return expiryDate.isBefore(LocalDate.now());
+    }
+
+    public String getExpiryDisposition() {
+        if (expiryDisposition != null) {
+            return expiryDisposition;
+        }
+        return quarantined ? "DECLARED_EXPIRED" : "ACTIVE";
+    }
+
+    public void setExpiryDisposition(String expiryDisposition) {
+        this.expiryDisposition = expiryDisposition;
+    }
+
+    public String getDeclaredExpiredBy() {
+        return declaredExpiredBy;
+    }
+
+    public void setDeclaredExpiredBy(String declaredExpiredBy) {
+        this.declaredExpiredBy = declaredExpiredBy;
+    }
+
+    public String getDeclaredExpiredAt() {
+        return declaredExpiredAt;
+    }
+
+    public void setDeclaredExpiredAt(String declaredExpiredAt) {
+        this.declaredExpiredAt = declaredExpiredAt;
+    }
+
+    public String getReturnedBy() {
+        return returnedBy;
+    }
+
+    public void setReturnedBy(String returnedBy) {
+        this.returnedBy = returnedBy;
+    }
+
+    public String getReturnedAt() {
+        return returnedAt;
+    }
+
+    public void setReturnedAt(String returnedAt) {
+        this.returnedAt = returnedAt;
+    }
+
+    public Integer getReturnedQuantity() {
+        return returnedQuantity;
+    }
+
+    public void setReturnedQuantity(Integer returnedQuantity) {
+        this.returnedQuantity = returnedQuantity;
     }
 }

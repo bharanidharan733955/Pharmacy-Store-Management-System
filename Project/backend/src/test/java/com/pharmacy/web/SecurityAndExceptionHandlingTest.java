@@ -14,7 +14,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -122,5 +124,181 @@ public class SecurityAndExceptionHandlingTest {
         mockMvc.perform(post("/api/batches/quarantine"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.quarantinedCount", greaterThanOrEqualTo(0)));
+    }
+
+    @Test
+    @DisplayName("Test 9h: Pharmacist can view suppliers and record stock reconciliation, but cannot deactivate medicine or refund")
+    @WithMockUser(username = "pharmacist", roles = {"PHARMACIST"})
+    public void testPharmacistRBACBoundaries() throws Exception {
+        mockMvc.perform(get("/api/suppliers"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch("/api/medicines/M101/deactivate"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/invoices/INV-1001/refund"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/audit"))
+                .andExpect(status().isForbidden());
+
+        String adjBody = "{\"batchNumber\":\"B2026-A\",\"adjustmentType\":\"RECONCILE\",\"quantityDelta\":-1,\"reason\":\"Count variance\"}";
+        mockMvc.perform(post("/api/batches/adjustments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(adjBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING"));
+    }
+
+    @Test
+    @DisplayName("Test 9i: Cashier can create multi-item GST cart invoice and is blocked from batches, cancel, and staff endpoints")
+    @WithMockUser(username = "cashier", roles = {"CASHIER"})
+    public void testCashierCartGstAndRestrictions() throws Exception {
+        mockMvc.perform(get("/api/batches"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/invoices/INV-1001/cancel"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/admin/staff"))
+                .andExpect(status().isForbidden());
+
+        String cartJson = "{\"items\":[{\"medicineId\":\"M101\",\"quantity\":2}],\"paymentMethod\":\"UPI\"}";
+        mockMvc.perform(post("/api/invoices/cart")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cartJson))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.paymentMethod").value("UPI"))
+                .andExpect(jsonPath("$.gstAmount", greaterThan(0.0)))
+                .andExpect(jsonPath("$.status").value("PAID"));
+    }
+
+    @Test
+    @DisplayName("Test 9j: Admin can manage staff, authorize adjustments, and inspect audit logs")
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    public void testAdminStaffAndAuditFlow() throws Exception {
+        String staffBody = "{\"username\":\"cashier2\",\"password\":\"pass123\",\"fullName\":\"Sam Cashier\",\"role\":\"CASHIER\"}";
+        mockMvc.perform(post("/api/admin/staff")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(staffBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value("cashier2"))
+                .andExpect(jsonPath("$.role").value("CASHIER"));
+
+        mockMvc.perform(get("/api/admin/audit"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
+
+        mockMvc.perform(post("/api/batches/adjustments/ADJ-1001/authorize?approved=true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+
+    @Test
+    @DisplayName("Test 9k: Admin creates purchase order in WAITING state and only Pharmacist checks items to mark RECEIVED")
+    public void testPurchaseOrderCreationAndPharmacistCheckboxReceipt() throws Exception {
+        String orderBody = "{\"supplierId\":\"S101\",\"items\":[{\"medicineId\":\"M101\",\"quantity\":25},{\"medicineId\":\"M102\",\"quantity\":15}]}";
+
+        // Pharmacist cannot create purchase orders
+        mockMvc.perform(post("/api/batches/purchase-orders")
+                        .with(user("pharmacist").roles("PHARMACIST"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody))
+                .andExpect(status().isForbidden());
+
+        // Admin creates purchase order -> WAITING (0/2 received)
+        String createdJson = mockMvc.perform(post("/api/batches/purchase-orders")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("WAITING"))
+                .andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.receivedCount").value(0))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var createdNode = objectMapper.readTree(createdJson);
+        String orderId = createdNode.get("orderId").asText();
+        long item1Id = createdNode.get("items").get(0).get("itemId").asLong();
+        long item2Id = createdNode.get("items").get(1).get("itemId").asLong();
+
+        // Admin can view the order & checkboxes, but CANNOT toggle receipt checkbox
+        mockMvc.perform(get("/api/batches/purchase-orders")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].orderId").value(orderId));
+
+        mockMvc.perform(patch("/api/batches/purchase-orders/" + orderId + "/items/" + item1Id + "/receive")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"received\":true}"))
+                .andExpect(status().isForbidden());
+
+        // Pharmacist checks item 1 -> status remains WAITING (1/2)
+        mockMvc.perform(patch("/api/batches/purchase-orders/" + orderId + "/items/" + item1Id + "/receive")
+                        .with(user("pharmacist").roles("PHARMACIST"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"received\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"))
+                .andExpect(jsonPath("$.receivedCount").value(1));
+
+        // Pharmacist checks item 2 -> all items checked, but status stays WAITING until confirmation
+        mockMvc.perform(patch("/api/batches/purchase-orders/" + orderId + "/items/" + item2Id + "/receive")
+                        .with(user("pharmacist").roles("PHARMACIST"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"received\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"))
+                .andExpect(jsonPath("$.receivedCount").value(2))
+                .andExpect(jsonPath("$.allItemsChecked").value(true));
+
+        // Admin cannot confirm receipt -> 403 Forbidden
+        mockMvc.perform(post("/api/batches/purchase-orders/" + orderId + "/confirm-received")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+
+        // Pharmacist confirms receipt -> status transitions to RECEIVED
+        mockMvc.perform(post("/api/batches/purchase-orders/" + orderId + "/confirm-received")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECEIVED"))
+                .andExpect(jsonPath("$.receivedCount").value(2));
+    }
+
+    @Test
+    @DisplayName("Test 9l: Pharmacist declares batch expired and only Admin moves declared batch to return")
+    public void testExpiryDeclarationByPharmacistAndReturnByAdmin() throws Exception {
+        // Admin cannot declare batch expired
+        mockMvc.perform(post("/api/batches/B2025-X/declare-expired")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isForbidden());
+
+        // Admin cannot move active batch to return before Pharmacist declares it expired
+        mockMvc.perform(post("/api/batches/B2025-X/move-to-return")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isConflict());
+
+        // Pharmacist declares B2025-X expired
+        mockMvc.perform(post("/api/batches/B2025-X/declare-expired")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiryDisposition").value("DECLARED_EXPIRED"))
+                .andExpect(jsonPath("$.quarantined").value(true));
+
+        // Pharmacist cannot move batch to return
+        mockMvc.perform(post("/api/batches/B2025-X/move-to-return")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isForbidden());
+
+        // Admin moves declared batch to return
+        mockMvc.perform(post("/api/batches/B2025-X/move-to-return")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiryDisposition").value("MOVED_TO_RETURN"))
+                .andExpect(jsonPath("$.returnedQuantity", greaterThan(0)))
+                .andExpect(jsonPath("$.quantity").value(0));
     }
 }

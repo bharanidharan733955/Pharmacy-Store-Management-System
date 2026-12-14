@@ -25,6 +25,31 @@ public class InvoiceEntity {
     @Column(nullable = false, length = 30)
     private String timestamp;
 
+    @Column(length = 40)
+    private String medicineId;
+
+    @Column(length = 60)
+    private String batchNumber;
+
+    private Double subtotalAmount;
+
+    private Double gstAmount;
+
+    @Column(length = 30)
+    private String paymentMethod;
+
+    @Column(length = 25)
+    private String status;
+
+    @Column(length = 100)
+    private String prescriptionReference;
+
+    @Column(length = 50)
+    private String billedBy;
+
+    @Column(length = 2000)
+    private String itemsSummary;
+
     protected InvoiceEntity() {
     }
 
@@ -34,6 +59,8 @@ public class InvoiceEntity {
         this.quantity = quantity;
         this.totalAmount = totalAmount;
         this.timestamp = timestamp;
+        this.status = "PAID";
+        this.paymentMethod = "CASH";
     }
 
     public String getInvoiceId() {
@@ -54,5 +81,77 @@ public class InvoiceEntity {
 
     public String getTimestamp() {
         return timestamp;
+    }
+
+    public String getMedicineId() {
+        return medicineId;
+    }
+
+    public void setMedicineId(String medicineId) {
+        this.medicineId = medicineId;
+    }
+
+    public String getBatchNumber() {
+        return batchNumber;
+    }
+
+    public void setBatchNumber(String batchNumber) {
+        this.batchNumber = batchNumber;
+    }
+
+    public double getSubtotalAmount() {
+        return subtotalAmount == null ? totalAmount : subtotalAmount;
+    }
+
+    public void setSubtotalAmount(double subtotalAmount) {
+        this.subtotalAmount = subtotalAmount;
+    }
+
+    public double getGstAmount() {
+        return gstAmount == null ? 0.0 : gstAmount;
+    }
+
+    public void setGstAmount(double gstAmount) {
+        this.gstAmount = gstAmount;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod == null ? "CASH" : paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getStatus() {
+        return status == null ? "PAID" : status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getPrescriptionReference() {
+        return prescriptionReference;
+    }
+
+    public void setPrescriptionReference(String prescriptionReference) {
+        this.prescriptionReference = prescriptionReference;
+    }
+
+    public String getBilledBy() {
+        return billedBy;
+    }
+
+    public void setBilledBy(String billedBy) {
+        this.billedBy = billedBy;
+    }
+
+    public String getItemsSummary() {
+        return itemsSummary;
+    }
+
+    public void setItemsSummary(String itemsSummary) {
+        this.itemsSummary = itemsSummary;
     }
 }

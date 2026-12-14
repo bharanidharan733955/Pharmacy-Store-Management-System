@@ -16,6 +16,8 @@ public class PharmacistDashboardDTO {
     private List<String> quickActions;
     private long totalSaleableStock;
     private long totalQuarantinedExpiredStock;
+    private List<Batch> quarantinedBatches;
+    private List<Map<String, Object>> reorderSuggestions;
 
     public PharmacistDashboardDTO() {
     }
@@ -90,5 +92,21 @@ public class PharmacistDashboardDTO {
 
     public void setTotalQuarantinedExpiredStock(long totalQuarantinedExpiredStock) {
         this.totalQuarantinedExpiredStock = totalQuarantinedExpiredStock;
+    }
+
+    public List<Batch> getQuarantinedBatches() {
+        return quarantinedBatches;
+    }
+
+    public void setQuarantinedBatches(List<Batch> quarantinedBatches) {
+        this.quarantinedBatches = quarantinedBatches;
+    }
+
+    public List<Map<String, Object>> getReorderSuggestions() {
+        return reorderSuggestions;
+    }
+
+    public void setReorderSuggestions(List<Map<String, Object>> reorderSuggestions) {
+        this.reorderSuggestions = reorderSuggestions;
     }
 }

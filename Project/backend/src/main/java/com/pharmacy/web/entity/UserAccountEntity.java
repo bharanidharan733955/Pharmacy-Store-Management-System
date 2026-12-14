@@ -30,6 +30,11 @@ public class UserAccountEntity {
     @Column(nullable = false, length = 500)
     private String permissionsCsv;
 
+    private Boolean active = true;
+
+    @Column(length = 30)
+    private String createdAt;
+
     protected UserAccountEntity() {
     }
 
@@ -39,6 +44,7 @@ public class UserAccountEntity {
         this.role = role;
         this.fullName = fullName;
         this.permissionsCsv = String.join(",", permissions);
+        this.active = true;
     }
 
     public String getUsername() {
@@ -53,8 +59,36 @@ public class UserAccountEntity {
         return role;
     }
 
+    public void setRole(String role) {
+        this.role = role;
+    }
+
     public String getFullName() {
         return fullName;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void setPermissionsCsv(String permissionsCsv) {
+        this.permissionsCsv = permissionsCsv;
+    }
+
+    public boolean isActive() {
+        return active == null || active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public String getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(String createdAt) {
+        this.createdAt = createdAt;
     }
 
     public Set<String> getPermissions() {

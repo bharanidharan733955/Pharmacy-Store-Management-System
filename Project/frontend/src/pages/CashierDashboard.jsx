@@ -2,51 +2,56 @@ import React, { useState, useEffect } from 'react';
 import {
   IndianRupee,
   FileCheck2,
-  ShoppingCart,
   Search,
-  AlertCircle,
-  FileText,
   RotateCcw,
+  Plus,
+  AlertCircle,
   CheckCircle2,
-  Plus
+  FileText,
+  ShoppingCart,
+  Trash2,
+  Printer,
+  X,
 } from 'lucide-react';
 import { api } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
-import { ErrorBanner } from '../components/common/ErrorBanner';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { ErrorBanner } from '../components/common/ErrorBanner';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { useToast } from '../context/ToastContext';
 
-export function CashierDashboard({ onNavigate }) {
+export function CashierDashboard() {
+  const { addToast } = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const { addToast } = useToast();
 
-  // POS Billing Modal State
+  // POS Billing modal & multi-item cart states
   const [showBillModal, setShowBillModal] = useState(false);
   const [billForm, setBillForm] = useState({
     medicineId: 'M101',
     quantity: 1,
-    prescriptionReference: '',
     batchNumber: '',
+    prescriptionReference: '',
+    paymentMethod: 'CASH',
   });
+  const [cart, setCart] = useState([]);
   const [billingSubmitting, setBillingSubmitting] = useState(false);
   const [billingError, setBillingError] = useState(null);
   const [lastCreatedInvoice, setLastCreatedInvoice] = useState(null);
+  const [receiptInvoice, setReceiptInvoice] = useState(null);
 
   const fetchDashboardData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.getCashierDashboard();
-      setData(res);
+      const result = await api.getCashierDashboard();
+      setData(result);
     } catch (err) {
       setError(err);
     } finally {
-      // Guaranteed loading cleanup
       setLoading(false);
     }
   };
@@ -55,74 +60,166 @@ export function CashierDashboard({ onNavigate }) {
     fetchDashboardData();
   }, []);
 
+  const medicines = data?.quickSearchMedicines || [];
+  const selectedMed = medicines.find((m) => m.id === billForm.medicineId);
+
+  const filteredMedicines = medicines.filter(
+    (m) =>
+      m.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.category?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      m.id?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   const openBillForMedicine = (med) => {
-    setBillingError(null);
-    setLastCreatedInvoice(null);
     setBillForm({
       medicineId: med.id,
       quantity: 1,
-      prescriptionReference: '',
       batchNumber: '',
+      prescriptionReference: '',
+      paymentMethod: billForm.paymentMethod || 'CASH',
     });
+    setCart([]);
+    setBillingError(null);
+    setLastCreatedInvoice(null);
     setShowBillModal(true);
   };
 
-  const selectedMed = data?.quickSearchMedicines?.find((m) => m.id === billForm.medicineId);
+  const addMedicineToCart = (med, qty = 1, batchNumber = '') => {
+    if (!med) return;
+    const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
+    setCart((prev) => {
+      const idx = prev.findIndex(
+        (item) => item.medicineId === med.id && (item.batchNumber || '') === (batchNumber || '')
+      );
+      if (idx >= 0) {
+        return prev.map((item, i) =>
+          i === idx ? { ...item, quantity: item.quantity + cleanQty } : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          medicineId: med.id,
+          medicineName: med.name,
+          unitPrice: Number(med.unitPrice || 0),
+          gstPercent: Number(med.gstPercent ?? 12),
+          requiresPrescription: !!med.requiresPrescription,
+          quantity: cleanQty,
+          batchNumber: batchNumber?.trim() || '',
+        },
+      ];
+    });
+    setBillingError(null);
+    setLastCreatedInvoice(null);
+  };
+
+  const updateCartQty = (index, delta) => {
+    setCart((prev) =>
+      prev
+        .map((item, i) => (i === index ? { ...item, quantity: item.quantity + delta } : item))
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const removeFromCart = (index) => {
+    setCart((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // Determine active checkout lines for GST calculation & Rx check
+  const activeLines =
+    cart.length > 0
+      ? cart
+      : selectedMed
+        ? [
+            {
+              medicineId: selectedMed.id,
+              medicineName: selectedMed.name,
+              unitPrice: Number(selectedMed.unitPrice || 0),
+              gstPercent: Number(selectedMed.gstPercent ?? 12),
+              requiresPrescription: !!selectedMed.requiresPrescription,
+              quantity: Math.max(1, parseInt(billForm.quantity, 10) || 1),
+              batchNumber: billForm.batchNumber?.trim() || '',
+            },
+          ]
+        : [];
+
+  const anyRequiresPrescription = activeLines.some((item) => item.requiresPrescription);
+  const previewSubtotal = activeLines.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const previewGst = activeLines.reduce(
+    (sum, item) => sum + item.unitPrice * item.quantity * (item.gstPercent / 100),
+    0
+  );
+  const previewTotal = previewSubtotal + previewGst;
 
   const handleCreateInvoice = async (e) => {
-    if (e && e.preventDefault) e.preventDefault();
-    console.log('[DEBUG] handleCreateInvoice CALLED with:', billForm);
+    e.preventDefault();
     setBillingSubmitting(true);
     setBillingError(null);
     setLastCreatedInvoice(null);
 
     try {
-      const invoice = await api.createInvoice({
-        medicineId: billForm.medicineId,
-        quantity: parseInt(billForm.quantity) || 1,
-        prescriptionReference: billForm.prescriptionReference,
-        batchNumber: billForm.batchNumber || null,
-      });
+      let created;
+      if (cart.length > 0 || (billForm.paymentMethod && billForm.paymentMethod !== 'CASH')) {
+        const itemsToBill =
+          cart.length > 0
+            ? cart.map((item) => ({
+                medicineId: item.medicineId,
+                quantity: item.quantity,
+                batchNumber: item.batchNumber || undefined,
+              }))
+            : [
+                {
+                  medicineId: billForm.medicineId,
+                  quantity: parseInt(billForm.quantity, 10) || 1,
+                  batchNumber: billForm.batchNumber.trim() || undefined,
+                },
+              ];
 
-      setLastCreatedInvoice(invoice);
+        created = await api.createCartInvoice({
+          items: itemsToBill,
+          paymentMethod: billForm.paymentMethod || 'CASH',
+          prescriptionReference: billForm.prescriptionReference.trim() || undefined,
+        });
+      } else {
+        const payload = {
+          medicineId: billForm.medicineId,
+          quantity: parseInt(billForm.quantity, 10) || 1,
+          batchNumber: billForm.batchNumber.trim() || undefined,
+          prescriptionReference: billForm.prescriptionReference.trim() || undefined,
+        };
+        created = await api.createInvoice(payload);
+      }
+
+      setLastCreatedInvoice(created);
+      setCart([]);
       addToast({
         type: 'success',
-        message: `Sale successful! Invoice #${invoice.invoiceId} generated for ₹${Number(invoice.totalAmount).toFixed(2)}.`,
+        message: `Invoice ${created.invoiceId} processed successfully! (₹${Number(created.totalAmount).toFixed(2)})`,
       });
-
-      // Refresh dashboard stats
       fetchDashboardData();
     } catch (err) {
-      console.error('[DEBUG CATCH ERROR]:', err);
       setBillingError(err);
       addToast({
         type: 'error',
         errorCode: err.errorCode,
-        message: err.message || 'Billing transaction failed.',
+        correlationId: err.correlationId,
+        message: err.message || 'Billing validation failed.',
       });
     } finally {
-      // Guaranteed loading state cleanup
       setBillingSubmitting(false);
     }
   };
 
-  // Filter medicines by search term
-  const filteredMedicines = (data?.quickSearchMedicines || []).filter((m) =>
-    m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    m.category.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   return (
     <div data-testid="cashier-dashboard" className="space-y-6">
-      {/* Title & Quick Action */}
+      {/* Title & Primary Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Cashier POS Counter & Billing
           </h2>
           <p className="text-sm text-slate-500">
-            Process prescription and general medicine sales using automated FEFO allocation.
+            Process multi-item sales, prescription checks, GST calculation, and FEFO batch allocation.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -193,7 +290,7 @@ export function CashierDashboard({ onNavigate }) {
               Quick Medicine Search & Dispense
             </h3>
             <p className="text-xs text-slate-500">
-              Select an item to initiate billing with automatic batch verification.
+              Add items to the POS cart or open quick checkout with automatic FEFO verification.
             </p>
           </div>
           <div className="relative max-w-xs w-full">
@@ -247,7 +344,17 @@ export function CashierDashboard({ onNavigate }) {
                           </span>
                         )}
                       </td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-2.5 text-right space-x-1.5">
+                        <button
+                          onClick={() => {
+                            addMedicineToCart(med, 1);
+                            setShowBillModal(true);
+                          }}
+                          data-testid={`add-cart-med-btn-${med.id}`}
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-blue-600 text-slate-700 hover:text-white rounded-lg font-bold text-xs transition"
+                        >
+                          + Cart
+                        </button>
                         <button
                           onClick={() => openBillForMedicine(med)}
                           data-testid={`bill-med-btn-${med.id}`}
@@ -287,18 +394,28 @@ export function CashierDashboard({ onNavigate }) {
                     <th className="pb-2 text-right">Quantity</th>
                     <th className="pb-2 text-right">Amount</th>
                     <th className="pb-2 text-right">Timestamp</th>
+                    <th className="pb-2 text-right">Receipt</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {data.recentInvoices.map((inv) => (
                     <tr key={inv.invoiceId} className="hover:bg-slate-50/70">
                       <td className="py-2.5 font-mono font-semibold text-blue-600">{inv.invoiceId}</td>
-                      <td className="py-2.5 font-medium text-slate-800">{inv.medicineName}</td>
+                      <td className="py-2.5 font-medium text-slate-800">{inv.itemsSummary || inv.medicineName}</td>
                       <td className="py-2.5 text-right font-medium text-slate-600">{inv.quantity}</td>
                       <td className="py-2.5 text-right font-bold text-slate-900">
                         ₹{Number(inv.totalAmount).toFixed(2)}
                       </td>
                       <td className="py-2.5 text-right text-slate-500 font-mono text-[11px]">{inv.timestamp}</td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          onClick={() => setReceiptInvoice(inv)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold"
+                        >
+                          <Printer className="w-3 h-3" />
+                          Print
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -311,15 +428,15 @@ export function CashierDashboard({ onNavigate }) {
       {/* POS Billing Modal */}
       {showBillModal && (
         <div data-testid="billing-modal" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-base font-bold text-slate-900">Create POS Invoice</h3>
               <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                FEFO Enabled
+                FEFO & GST Enabled
               </span>
             </div>
             <p className="text-xs text-slate-500 mb-4">
-              Select items, apply prescription validation, and verify non-expired stock.
+              Select items or build a multi-item cart with prescription validation and automated FEFO batch selection.
             </p>
 
             {/* Error Feedback Banner */}
@@ -336,39 +453,126 @@ export function CashierDashboard({ onNavigate }) {
 
             {/* Success Invoice Receipt preview */}
             {lastCreatedInvoice && (
-              <div data-testid="billing-success-card" className="p-3.5 mb-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1">
-                <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Invoice Persisted Successfully!
+              <div data-testid="billing-success-card" className="p-3.5 mb-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    Invoice Persisted Successfully!
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="print-receipt-btn"
+                    onClick={() => setReceiptInvoice(lastCreatedInvoice)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Print Receipt
+                  </button>
                 </div>
-                <div className="text-slate-600">Invoice ID: <span className="font-mono font-bold text-slate-800">{lastCreatedInvoice.invoiceId}</span></div>
-                <div className="text-slate-600">Item: <span className="font-semibold text-slate-800">{lastCreatedInvoice.medicineName}</span> (Qty: {lastCreatedInvoice.quantity})</div>
-                <div className="text-slate-600">Total Billed: <span className="font-bold text-emerald-700">₹{Number(lastCreatedInvoice.totalAmount).toFixed(2)}</span></div>
+                <div className="text-slate-600">
+                  Invoice ID: <span className="font-mono font-bold text-slate-800">{lastCreatedInvoice.invoiceId}</span>
+                </div>
+                <div className="text-slate-600">
+                  Item(s):{' '}
+                  <span className="font-semibold text-slate-800">
+                    {lastCreatedInvoice.itemsSummary || lastCreatedInvoice.medicineName}
+                  </span>{' '}
+                  (Qty: {lastCreatedInvoice.quantity})
+                </div>
+                <div className="text-slate-600">
+                  Total Billed: <span className="font-bold text-emerald-700">₹{Number(lastCreatedInvoice.totalAmount).toFixed(2)}</span>
+                </div>
               </div>
             )}
 
             <form onSubmit={handleCreateInvoice} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">Selected Medicine</label>
-                <select
-                  data-testid="billing-medicine-select"
-                  value={billForm.medicineId}
-                  onChange={(e) => {
-                    setBillForm({ ...billForm, medicineId: e.target.value });
-                    setBillingError(null);
-                  }}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                >
-                  {(data?.quickSearchMedicines || []).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name} ({m.id}) - ₹{m.unitPrice} {m.requiresPrescription ? '[Rx Required]' : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex gap-2">
+                  <select
+                    data-testid="billing-medicine-select"
+                    value={billForm.medicineId}
+                    onChange={(e) => {
+                      setBillForm({ ...billForm, medicineId: e.target.value });
+                      setBillingError(null);
+                    }}
+                    className="flex-1 px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  >
+                    {medicines.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.id}) - ₹{m.unitPrice} {m.requiresPrescription ? '[Rx Required]' : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    data-testid="add-to-cart-btn"
+                    onClick={() => addMedicineToCart(selectedMed, billForm.quantity, billForm.batchNumber)}
+                    className="inline-flex items-center gap-1 px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold rounded-lg shrink-0"
+                  >
+                    <ShoppingCart className="w-3.5 h-3.5" />
+                    Add to Cart
+                  </button>
+                </div>
               </div>
 
+              {/* Multi-item Cart Summary */}
+              {cart.length > 0 && (
+                <div data-testid="pos-cart-section" className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+                  <div className="flex items-center justify-between font-bold text-slate-800">
+                    <span>POS Cart ({cart.length} line items)</span>
+                    <button
+                      type="button"
+                      onClick={() => setCart([])}
+                      className="text-[11px] text-rose-600 hover:underline"
+                    >
+                      Clear Cart
+                    </button>
+                  </div>
+                  <div className="divide-y divide-slate-200">
+                    {cart.map((item, idx) => (
+                      <div key={`${item.medicineId}-${idx}`} className="py-1.5 flex items-center justify-between gap-2">
+                        <div>
+                          <div className="font-semibold text-slate-800">{item.medicineName}</div>
+                          <div className="text-[11px] text-slate-500">
+                            ₹{item.unitPrice.toFixed(2)} + {item.gstPercent}% GST
+                            {item.batchNumber ? ` • Batch ${item.batchNumber}` : ''}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            data-testid={`cart-qty-dec-${item.medicineId}`}
+                            onClick={() => updateCartQty(idx, -1)}
+                            className="w-6 h-6 rounded bg-white border border-slate-200 font-bold"
+                          >
+                            -
+                          </button>
+                          <span className="w-6 text-center font-bold">{item.quantity}</span>
+                          <button
+                            type="button"
+                            data-testid={`cart-qty-inc-${item.medicineId}`}
+                            onClick={() => updateCartQty(idx, 1)}
+                            className="w-6 h-6 rounded bg-white border border-slate-200 font-bold"
+                          >
+                            +
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeFromCart(idx)}
+                            className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Business Rule 2: Prescription Reference Input */}
-              {selectedMed?.requiresPrescription && (
+              {anyRequiresPrescription && (
                 <div data-testid="prescription-field-container" className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl space-y-1.5">
                   <div className="flex items-center gap-1.5 text-amber-800 font-bold">
                     <FileText className="w-4 h-4 text-amber-600" />
@@ -397,21 +601,37 @@ export function CashierDashboard({ onNavigate }) {
                 </div>
               )}
 
-              {/* Quantity */}
-              <div>
-                <label className="font-semibold text-slate-700 block mb-1">Quantity to Dispense</label>
-                <input
-                  type="number"
-                  data-testid="billing-quantity-input"
-                  min="1"
-                  required
-                  value={billForm.quantity}
-                  onChange={(e) => setBillForm({ ...billForm, quantity: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
-                />
+              {/* Quantity & Payment Method */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Quantity to Dispense</label>
+                  <input
+                    type="number"
+                    data-testid="billing-quantity-input"
+                    min="1"
+                    required
+                    value={billForm.quantity}
+                    onChange={(e) => setBillForm({ ...billForm, quantity: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Payment Method</label>
+                  <select
+                    data-testid="payment-method-select"
+                    value={billForm.paymentMethod}
+                    onChange={(e) => setBillForm({ ...billForm, paymentMethod: e.target.value })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  >
+                    <option value="CASH">CASH</option>
+                    <option value="CARD">CARD</option>
+                    <option value="UPI">UPI</option>
+                    <option value="INSURANCE">INSURANCE</option>
+                  </select>
+                </div>
               </div>
 
-              {/* Optional Specific Batch (For testing BR-1 expired batch rejection) */}
+              {/* Optional Specific Batch */}
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">
                   Specific Batch Override <span className="font-normal text-slate-400">(Optional - defaults to FEFO)</span>
@@ -425,6 +645,24 @@ export function CashierDashboard({ onNavigate }) {
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none font-mono text-[11px]"
                 />
               </div>
+
+              {/* Live GST & Total Preview */}
+              {activeLines.length > 0 && (
+                <div data-testid="gst-summary-box" className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Subtotal</span>
+                    <span>₹{previewSubtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Estimated GST</span>
+                    <span>₹{previewGst.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
+                    <span>Grand Total (incl. GST)</span>
+                    <span>₹{previewTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
 
               {/* Expired Batch Error Inline */}
               {billingError?.errorCode === 'EXPIRED_BATCH' && (
@@ -457,6 +695,58 @@ export function CashierDashboard({ onNavigate }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Printable Customer Receipt Modal */}
+      {receiptInvoice && (
+        <div data-testid="cashier-receipt-modal" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Pharmacy POS Receipt</h3>
+                <p className="font-mono text-slate-500">{receiptInvoice.invoiceId}</p>
+              </div>
+              <button onClick={() => setReceiptInvoice(null)} className="p-1 hover:bg-slate-100 rounded-lg">
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Items:</span>
+                <span className="font-semibold text-slate-800">{receiptInvoice.itemsSummary || receiptInvoice.medicineName}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Payment Method:</span>
+                <span className="font-bold text-slate-800">{receiptInvoice.paymentMethod || 'CASH'}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">GST:</span>
+                <span>₹{Number(receiptInvoice.gstAmount ?? 0).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-100">
+                <span>Total Paid</span>
+                <span>₹{Number(receiptInvoice.totalAmount).toFixed(2)}</span>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setReceiptInvoice(null)}
+                className="px-3.5 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print && window.print()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Print
+              </button>
+            </div>
           </div>
         </div>
       )}

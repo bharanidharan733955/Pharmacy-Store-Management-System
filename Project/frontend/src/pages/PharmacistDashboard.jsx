@@ -73,6 +73,7 @@ export function PharmacistDashboard({ onNavigate }) {
         medicineId: 'M101',
         batchNumber: '',
         quantity: 50,
+        unitCost: 12.0,
         expiryDate: new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       });
       fetchDashboardData();
@@ -204,6 +205,9 @@ export function PharmacistDashboard({ onNavigate }) {
           <div className="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
             Quarantined Expired: <strong>{data?.totalQuarantinedExpiredStock ?? 0} Units</strong>
           </div>
+          <div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800">
+            Quarantined Batches: <strong>{data?.quarantinedBatches?.length ?? 0}</strong>
+          </div>
         </div>
       </div>
 
@@ -328,6 +332,89 @@ export function PharmacistDashboard({ onNavigate }) {
         </div>
       </div>
 
+      {/* Quarantined Batches & Reorder Suggestions */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              Quarantined Stock ({data?.quarantinedBatches?.length ?? 0})
+            </h3>
+            <button
+              onClick={() => onNavigate && onNavigate('expiry')}
+              className="text-xs font-semibold text-rose-600 hover:underline"
+            >
+              Manage Quarantine
+            </button>
+          </div>
+          {!data?.quarantinedBatches || data.quarantinedBatches.length === 0 ? (
+            <EmptyState title="No quarantined batches" message="Expired batches isolated via quarantine appear here." />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-100 text-slate-400 font-medium">
+                  <tr>
+                    <th className="pb-2">Batch #</th>
+                    <th className="pb-2">Med ID</th>
+                    <th className="pb-2">Expiry</th>
+                    <th className="pb-2 text-right">Qty</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {data.quarantinedBatches.map((b) => (
+                    <tr key={b.batchNumber}>
+                      <td className="py-2 font-mono font-bold text-rose-700">{b.batchNumber}</td>
+                      <td className="py-2 font-mono text-slate-600">{b.medicineId}</td>
+                      <td className="py-2 text-slate-600">{b.expiryDate}</td>
+                      <td className="py-2 text-right font-bold text-slate-800">{b.quantity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              Replenishment / Reorder Suggestions ({data?.reorderSuggestions?.length ?? 0})
+            </h3>
+            <button
+              onClick={() => onNavigate && onNavigate('purchases')}
+              className="text-xs font-semibold text-emerald-600 hover:underline"
+            >
+              Record Purchase
+            </button>
+          </div>
+          {!data?.reorderSuggestions || data.reorderSuggestions.length === 0 ? (
+            <EmptyState title="No reorders required" message="All active medicines meet their configured reorder levels." />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-100 text-slate-400 font-medium">
+                  <tr>
+                    <th className="pb-2">Medicine</th>
+                    <th className="pb-2 text-right">Stock</th>
+                    <th className="pb-2 text-right">Reorder At</th>
+                    <th className="pb-2 text-right">Suggested Qty</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {data.reorderSuggestions.map((r) => (
+                    <tr key={r.medicineId}>
+                      <td className="py-2 font-semibold text-slate-800">{r.medicineName}</td>
+                      <td className="py-2 text-right text-amber-700 font-bold">{r.saleableStock}</td>
+                      <td className="py-2 text-right text-slate-500">{r.reorderLevel}</td>
+                      <td className="py-2 text-right font-bold text-emerald-700">+{r.suggestedOrderQty}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Record Purchase Modal */}
       {showPurchaseModal && (
         <div data-testid="purchase-modal" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -382,7 +469,7 @@ export function PharmacistDashboard({ onNavigate }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Quantity Received</label>
                   <input
@@ -391,6 +478,17 @@ export function PharmacistDashboard({ onNavigate }) {
                     min="1"
                     value={purchaseForm.quantity}
                     onChange={(e) => setPurchaseForm({ ...purchaseForm, quantity: parseInt(e.target.value) || 1 })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Purchase Price (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={purchaseForm.unitCost ?? 0}
+                    onChange={(e) => setPurchaseForm({ ...purchaseForm, unitCost: parseFloat(e.target.value) || 0 })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                   />
                 </div>

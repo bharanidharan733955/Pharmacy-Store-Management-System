@@ -18,6 +18,10 @@ public class CreateMedicineRequest {
 
     private boolean requiresPrescription;
 
+    private Double gstPercent;
+
+    private Integer reorderLevel;
+
     public CreateMedicineRequest() {
     }
 
@@ -67,5 +71,21 @@ public class CreateMedicineRequest {
 
     public void setRequiresPrescription(boolean requiresPrescription) {
         this.requiresPrescription = requiresPrescription;
+    }
+
+    public Double getGstPercent() {
+        return gstPercent;
+    }
+
+    public void setGstPercent(Double gstPercent) {
+        this.gstPercent = gstPercent;
+    }
+
+    public Integer getReorderLevel() {
+        return reorderLevel;
+    }
+
+    public void setReorderLevel(Integer reorderLevel) {
+        this.reorderLevel = reorderLevel;
     }
 }

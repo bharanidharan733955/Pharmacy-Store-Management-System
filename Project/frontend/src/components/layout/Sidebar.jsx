@@ -36,7 +36,7 @@ export function Sidebar({ currentView, setCurrentView, isOpen, setIsOpen }) {
       id: 'billing',
       label: 'POS Billing',
       icon: ShoppingCart,
-      roles: ['ADMIN', 'PHARMACIST', 'CASHIER'],
+      roles: ['ADMIN', 'PHARMACIST'], // Cashier Dashboard already hosts POS Billing
     },
     {
       id: 'invoices',
@@ -54,7 +54,7 @@ export function Sidebar({ currentView, setCurrentView, isOpen, setIsOpen }) {
       id: 'suppliers',
       label: 'Suppliers',
       icon: Users,
-      roles: ['ADMIN'], // Pharmacist & Cashier restricted
+      roles: ['ADMIN', 'PHARMACIST'], // Pharmacist read-only; Cashier restricted
     },
     {
       id: 'expiry',
@@ -67,6 +67,18 @@ export function Sidebar({ currentView, setCurrentView, isOpen, setIsOpen }) {
       label: 'Reports & Audit',
       icon: FileText,
       roles: ['ADMIN'], // Pharmacist & Cashier restricted
+    },
+    {
+      id: 'staff',
+      label: 'Staff Management',
+      icon: ShieldCheck,
+      roles: ['ADMIN'],
+    },
+    {
+      id: 'audit',
+      label: 'Audit Logs',
+      icon: FileText,
+      roles: ['ADMIN'],
     },
   ];
 

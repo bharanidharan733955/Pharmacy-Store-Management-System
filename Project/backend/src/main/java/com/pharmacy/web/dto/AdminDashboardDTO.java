@@ -17,6 +17,9 @@ public class AdminDashboardDTO {
     private List<Map<String, Object>> recentPurchases;
     private List<Invoice> recentInvoices;
     private List<String> quickActions;
+    private long lowStockMedicineCount;
+    private double stockValuation;
+    private long pendingApprovalsCount;
 
     public AdminDashboardDTO() {
         this.stockUnitMeasure = "Units (Tablets / Bottles)";
@@ -100,5 +103,29 @@ public class AdminDashboardDTO {
 
     public void setQuickActions(List<String> quickActions) {
         this.quickActions = quickActions;
+    }
+
+    public long getLowStockMedicineCount() {
+        return lowStockMedicineCount;
+    }
+
+    public void setLowStockMedicineCount(long lowStockMedicineCount) {
+        this.lowStockMedicineCount = lowStockMedicineCount;
+    }
+
+    public double getStockValuation() {
+        return stockValuation;
+    }
+
+    public void setStockValuation(double stockValuation) {
+        this.stockValuation = stockValuation;
+    }
+
+    public long getPendingApprovalsCount() {
+        return pendingApprovalsCount;
+    }
+
+    public void setPendingApprovalsCount(long pendingApprovalsCount) {
+        this.pendingApprovalsCount = pendingApprovalsCount;
     }
 }

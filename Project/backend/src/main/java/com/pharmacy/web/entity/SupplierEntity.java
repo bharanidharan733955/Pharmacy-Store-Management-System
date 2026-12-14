@@ -22,6 +22,8 @@ public class SupplierEntity {
     @Column(nullable = false, length = 40)
     private String phone;
 
+    private Boolean active = true;
+
     protected SupplierEntity() {
     }
 
@@ -30,6 +32,7 @@ public class SupplierEntity {
         this.name = name;
         this.contactPerson = contactPerson;
         this.phone = phone;
+        this.active = true;
     }
 
     public String getId() {
@@ -40,11 +43,31 @@ public class SupplierEntity {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getContactPerson() {
         return contactPerson;
     }
 
+    public void setContactPerson(String contactPerson) {
+        this.contactPerson = contactPerson;
+    }
+
     public String getPhone() {
         return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public boolean isActive() {
+        return active == null || active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
     }
 }

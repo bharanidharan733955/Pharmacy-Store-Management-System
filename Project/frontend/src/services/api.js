@@ -103,22 +103,56 @@ export const api = {
 
   // Medicines
   getMedicines: () => request('/medicines', { method: 'GET' }),
+  getMedicineCatalog: (includeInactive = false) => request(`/medicines/catalog?includeInactive=${includeInactive}`, { method: 'GET' }),
   getMedicineById: (id) => request(`/medicines/${id}`, { method: 'GET' }),
   addMedicine: (data) => request('/medicines', { method: 'POST', body: JSON.stringify(data) }),
+  updateMedicine: (id, data) => request(`/medicines/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deactivateMedicine: (id) => request(`/medicines/${id}/deactivate`, { method: 'PATCH' }),
+  activateMedicine: (id) => request(`/medicines/${id}/activate`, { method: 'PATCH' }),
 
   // Suppliers
   getSuppliers: () => request('/suppliers', { method: 'GET' }),
+  getSupplierDirectory: (includeInactive = false) => request(`/suppliers/directory?includeInactive=${includeInactive}`, { method: 'GET' }),
   getSupplierById: (id) => request(`/suppliers/${id}`, { method: 'GET' }),
+  getSupplierHistory: (id) => request(`/suppliers/${id}/history`, { method: 'GET' }),
   addSupplier: (data) => request('/suppliers', { method: 'POST', body: JSON.stringify(data) }),
+  updateSupplier: (id, data) => request(`/suppliers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deactivateSupplier: (id) => request(`/suppliers/${id}/deactivate`, { method: 'PATCH' }),
+  activateSupplier: (id) => request(`/suppliers/${id}/activate`, { method: 'PATCH' }),
 
-  // Batches & Inventory
+  // Batches, Purchases, Expiry & Adjustments
   getBatches: () => request('/batches', { method: 'GET' }),
+  getBatchesDetailed: () => request('/batches/detailed', { method: 'GET' }),
   getBatchesForMedicine: (medicineId) => request(`/batches/medicine/${medicineId}`, { method: 'GET' }),
   getExpiredBatches: () => request('/batches/expired', { method: 'GET' }),
+  getQuarantinedBatches: () => request('/batches/quarantined', { method: 'GET' }),
   quarantineExpiredBatches: () => request('/batches/quarantine', { method: 'POST' }),
+  declareBatchExpired: (batchNumber) => request(`/batches/${encodeURIComponent(batchNumber)}/declare-expired`, { method: 'POST' }),
+  moveBatchToReturn: (batchNumber) => request(`/batches/${encodeURIComponent(batchNumber)}/move-to-return`, { method: 'POST' }),
+  getPurchases: () => request('/batches/purchases', { method: 'GET' }),
   recordPurchase: (data) => request('/batches/purchase', { method: 'POST', body: JSON.stringify(data) }),
+  approvePurchase: (id, approved = true) => request(`/batches/purchases/${id}/approve?approved=${approved}`, { method: 'POST' }),
+  getPurchaseOrders: () => request('/batches/purchase-orders', { method: 'GET' }),
+  createPurchaseOrder: (data) => request('/batches/purchase-orders', { method: 'POST', body: JSON.stringify(data) }),
+  togglePurchaseOrderItemReceipt: (orderId, itemId, data) => request(`/batches/purchase-orders/${orderId}/items/${itemId}/receive`, { method: 'PATCH', body: JSON.stringify(data) }),
+  confirmPurchaseOrderReceived: (orderId) => request(`/batches/purchase-orders/${orderId}/confirm-received`, { method: 'POST' }),
+  getStockAdjustments: () => request('/batches/adjustments', { method: 'GET' }),
+  recordStockAdjustment: (data) => request('/batches/adjustments', { method: 'POST', body: JSON.stringify(data) }),
+  authorizeStockAdjustment: (id, approved = true) => request(`/batches/adjustments/${id}/authorize?approved=${approved}`, { method: 'POST' }),
 
   // Invoices & Billing
   getInvoices: () => request('/invoices', { method: 'GET' }),
+  getInvoiceDetails: () => request('/invoices/details', { method: 'GET' }),
   createInvoice: (data) => request('/invoices', { method: 'POST', body: JSON.stringify(data) }),
+  createCartInvoice: (data) => request('/invoices/cart', { method: 'POST', body: JSON.stringify(data) }),
+  cancelInvoice: (id, reason = '') => request(`/invoices/${id}/cancel?reason=${encodeURIComponent(reason)}`, { method: 'POST' }),
+  refundInvoice: (id, reason = '') => request(`/invoices/${id}/refund?reason=${encodeURIComponent(reason)}`, { method: 'POST' }),
+
+  // Staff & Audit Management (Admin Only)
+  getStaff: () => request('/admin/staff', { method: 'GET' }),
+  createStaff: (data) => request('/admin/staff', { method: 'POST', body: JSON.stringify(data) }),
+  updateStaffRole: (username, role) => request(`/admin/staff/${username}/role?role=${encodeURIComponent(role)}`, { method: 'PATCH' }),
+  setStaffActive: (username, active) => request(`/admin/staff/${username}/status?active=${active}`, { method: 'PATCH' }),
+  getStaffActivity: (username) => request(`/admin/staff/${username}/activity`, { method: 'GET' }),
+  getAuditLogs: () => request('/admin/audit', { method: 'GET' }),
 };

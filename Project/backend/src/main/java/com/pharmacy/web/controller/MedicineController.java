@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/medicines")
@@ -26,6 +27,12 @@ public class MedicineController {
         return ResponseEntity.ok(pharmacyWebService.getAllMedicines());
     }
 
+    @GetMapping("/catalog")
+    public ResponseEntity<List<Map<String, Object>>> getMedicineCatalog(
+            @RequestParam(name = "includeInactive", defaultValue = "false") boolean includeInactive) {
+        return ResponseEntity.ok(pharmacyWebService.getMedicineCatalog(includeInactive));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<Medicine> getMedicineById(@PathVariable String id) {
         return ResponseEntity.ok(pharmacyWebService.getMedicineById(id));
@@ -36,5 +43,25 @@ public class MedicineController {
     public ResponseEntity<Medicine> addMedicine(@Valid @RequestBody CreateMedicineRequest request) {
         Medicine created = pharmacyWebService.addMedicine(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PHARMACIST')")
+    public ResponseEntity<Map<String, Object>> updateMedicine(
+            @PathVariable String id,
+            @Valid @RequestBody CreateMedicineRequest request) {
+        return ResponseEntity.ok(pharmacyWebService.updateMedicine(id, request));
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> deactivateMedicine(@PathVariable String id) {
+        return ResponseEntity.ok(pharmacyWebService.setMedicineActive(id, false));
+    }
+
+    @PatchMapping("/{id}/activate")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> activateMedicine(@PathVariable String id) {
+        return ResponseEntity.ok(pharmacyWebService.setMedicineActive(id, true));
     }
 }

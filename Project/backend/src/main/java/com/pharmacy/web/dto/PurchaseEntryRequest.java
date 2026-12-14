@@ -24,6 +24,10 @@ public class PurchaseEntryRequest {
     @NotNull(message = "Expiry date is required")
     private LocalDate expiryDate;
 
+    private Double unitCost;
+
+    private Boolean requiresApproval;
+
     public PurchaseEntryRequest() {
     }
 
@@ -73,5 +77,21 @@ public class PurchaseEntryRequest {
 
     public void setExpiryDate(LocalDate expiryDate) {
         this.expiryDate = expiryDate;
+    }
+
+    public Double getUnitCost() {
+        return unitCost;
+    }
+
+    public void setUnitCost(Double unitCost) {
+        this.unitCost = unitCost;
+    }
+
+    public Boolean getRequiresApproval() {
+        return requiresApproval;
+    }
+
+    public void setRequiresApproval(Boolean requiresApproval) {
+        this.requiresApproval = requiresApproval;
     }
 }

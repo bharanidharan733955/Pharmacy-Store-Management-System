@@ -59,22 +59,39 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/error").permitAll()
-                        // Role-specific Dashboards & Reports
+                        // Admin-only management, reports, staff, and audit
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/admin").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/reports").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/pharmacist").hasAnyRole("PHARMACIST", "ADMIN")
                         .requestMatchers("/api/dashboard/cashier").hasAnyRole("CASHIER", "ADMIN", "PHARMACIST")
-                        // Admin-restricted operations
+                        // Suppliers: Pharmacist can view; Admin manages create/update/deactivate/history
+                        .requestMatchers(HttpMethod.GET, "/api/suppliers/*/history").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/suppliers/**").hasAnyRole("ADMIN", "PHARMACIST")
                         .requestMatchers(HttpMethod.POST, "/api/suppliers/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/suppliers/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/suppliers/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/suppliers/**").hasRole("ADMIN")
-                        // Pharmacist / Admin purchase & expiry management
-                        .requestMatchers("/api/batches/purchase/**").hasAnyRole("PHARMACIST", "ADMIN")
-                        .requestMatchers("/api/batches/expired/**").hasAnyRole("PHARMACIST", "ADMIN")
-                        .requestMatchers("/api/batches/quarantine/**").hasAnyRole("PHARMACIST", "ADMIN")
+                        // Medicines: All authenticated read; Pharmacist/Admin add/edit; Admin-only deactivate/activate
                         .requestMatchers(HttpMethod.POST, "/api/medicines/**").hasAnyRole("ADMIN", "PHARMACIST")
-                        // Invoices accessible to Cashier, Pharmacist, Admin
+                        .requestMatchers(HttpMethod.PUT, "/api/medicines/**").hasAnyRole("ADMIN", "PHARMACIST")
+                        .requestMatchers(HttpMethod.PATCH, "/api/medicines/**").hasRole("ADMIN")
+                        // Inventory, Purchases, Expiry & Adjustments (Admin + Pharmacist; approvals Admin-only; PO receipt checkboxes Pharmacist-only)
+                        .requestMatchers(HttpMethod.GET, "/api/batches/purchase-orders/**").hasAnyRole("ADMIN", "PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/purchase-orders/*/confirm-received").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/purchase-orders").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/batches/purchase-orders/**").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/quarantine").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/*/declare-expired").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/*/move-to-return").hasRole("ADMIN")
+                        .requestMatchers("/api/batches/purchases/*/approve").hasRole("ADMIN")
+                        .requestMatchers("/api/batches/adjustments/*/authorize").hasRole("ADMIN")
+                        .requestMatchers("/api/batches/**").hasAnyRole("PHARMACIST", "ADMIN")
+                        // Invoices: Cashier/Pharmacist/Admin create & view; Admin-only cancel & refund
+                        .requestMatchers("/api/invoices/*/cancel").hasRole("ADMIN")
+                        .requestMatchers("/api/invoices/*/refund").hasRole("ADMIN")
                         .requestMatchers("/api/invoices/**").hasAnyRole("CASHIER", "PHARMACIST", "ADMIN")
                         // Any other API requires authenticated user
                         .requestMatchers("/api/**").authenticated()

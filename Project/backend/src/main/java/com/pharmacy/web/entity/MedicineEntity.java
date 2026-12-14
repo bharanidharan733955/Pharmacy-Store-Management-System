@@ -25,6 +25,12 @@ public class MedicineEntity {
     @Column(nullable = false)
     private boolean requiresPrescription;
 
+    private Boolean active = true;
+
+    private Double gstPercent = 12.0;
+
+    private Integer reorderLevel = 20;
+
     protected MedicineEntity() {
     }
 
@@ -34,6 +40,9 @@ public class MedicineEntity {
         this.category = category;
         this.unitPrice = unitPrice;
         this.requiresPrescription = requiresPrescription;
+        this.active = true;
+        this.gstPercent = 12.0;
+        this.reorderLevel = 20;
     }
 
     public String getId() {
@@ -44,15 +53,55 @@ public class MedicineEntity {
         return name;
     }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
     public String getCategory() {
         return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
     }
 
     public double getUnitPrice() {
         return unitPrice;
     }
 
+    public void setUnitPrice(double unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
     public boolean isRequiresPrescription() {
         return requiresPrescription;
+    }
+
+    public void setRequiresPrescription(boolean requiresPrescription) {
+        this.requiresPrescription = requiresPrescription;
+    }
+
+    public boolean isActive() {
+        return active == null || active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public double getGstPercent() {
+        return gstPercent == null ? 12.0 : gstPercent;
+    }
+
+    public void setGstPercent(double gstPercent) {
+        this.gstPercent = gstPercent;
+    }
+
+    public int getReorderLevel() {
+        return reorderLevel == null ? 20 : reorderLevel;
+    }
+
+    public void setReorderLevel(int reorderLevel) {
+        this.reorderLevel = reorderLevel;
     }
 }

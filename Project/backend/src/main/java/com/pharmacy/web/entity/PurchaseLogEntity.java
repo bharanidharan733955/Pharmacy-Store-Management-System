@@ -37,6 +37,20 @@ public class PurchaseLogEntity {
     @Column(nullable = false, length = 30)
     private String timestamp;
 
+    private Double unitCost;
+
+    @Column(length = 30)
+    private String approvalStatus;
+
+    @Column(length = 50)
+    private String recordedBy;
+
+    @Column(length = 50)
+    private String approvedBy;
+
+    @Column(length = 30)
+    private String approvedAt;
+
     protected PurchaseLogEntity() {
     }
 
@@ -51,6 +65,7 @@ public class PurchaseLogEntity {
         this.quantity = quantity;
         this.expiryDate = expiryDate;
         this.timestamp = timestamp;
+        this.approvalStatus = "APPROVED";
     }
 
     public String getPurchaseId() {
@@ -87,5 +102,45 @@ public class PurchaseLogEntity {
 
     public String getTimestamp() {
         return timestamp;
+    }
+
+    public double getUnitCost() {
+        return unitCost == null ? 0.0 : unitCost;
+    }
+
+    public void setUnitCost(double unitCost) {
+        this.unitCost = unitCost;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus == null ? "APPROVED" : approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public String getRecordedBy() {
+        return recordedBy;
+    }
+
+    public void setRecordedBy(String recordedBy) {
+        this.recordedBy = recordedBy;
+    }
+
+    public String getApprovedBy() {
+        return approvedBy;
+    }
+
+    public void setApprovedBy(String approvedBy) {
+        this.approvedBy = approvedBy;
+    }
+
+    public String getApprovedAt() {
+        return approvedAt;
+    }
+
+    public void setApprovedAt(String approvedAt) {
+        this.approvedAt = approvedAt;
     }
 }

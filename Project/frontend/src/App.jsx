@@ -12,6 +12,8 @@ import { PurchasesPage } from './pages/PurchasesPage';
 import { InvoicesPage } from './pages/InvoicesPage';
 import { ExpiryManagementPage } from './pages/ExpiryManagementPage';
 import { ReportsPage } from './pages/ReportsPage';
+import { StaffPage } from './pages/StaffPage';
+import { AuditLogsPage } from './pages/AuditLogsPage';
 import { ShieldAlert } from 'lucide-react';
 
 function DashboardRouter() {
@@ -53,6 +55,8 @@ function DashboardRouter() {
     suppliers: 'Suppliers Management',
     expiry: 'Expiry & Quarantine Management',
     reports: 'Sales & Inventory Reports',
+    staff: 'Staff Account Management',
+    audit: 'System Audit Trail',
   };
 
   // Route authorization checks (Server-identity claims)
@@ -61,13 +65,13 @@ function DashboardRouter() {
       return renderDashboardByRole();
     }
     if (currentView === 'medicines') {
-      return <MedicinesPage />;
+      return <MedicinesPage role={role} />;
     }
     if (currentView === 'billing') {
       return <CashierDashboard onNavigate={(view) => setCurrentView(view)} />;
     }
     if (currentView === 'invoices') {
-      return <InvoicesPage />;
+      return <InvoicesPage role={role} />;
     }
     if (currentView === 'purchases') {
       if (role !== 'ADMIN' && role !== 'PHARMACIST') {
@@ -81,21 +85,21 @@ function DashboardRouter() {
           </div>
         );
       }
-      return <PurchasesPage />;
+      return <PurchasesPage role={role} />;
     }
     if (currentView === 'suppliers') {
-      if (role !== 'ADMIN') {
+      if (role !== 'ADMIN' && role !== 'PHARMACIST') {
         return (
           <div data-testid="access-denied-view" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center max-w-lg mx-auto">
             <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-2" />
             <h3 className="text-base font-bold text-rose-900">Access Restricted</h3>
             <p className="text-xs text-rose-700 mt-1">
-              Supplier registration is restricted to Administrator role.
+              Supplier directory access requires Administrator or Pharmacist credentials.
             </p>
           </div>
         );
       }
-      return <SuppliersPage />;
+      return <SuppliersPage role={role} />;
     }
     if (currentView === 'expiry') {
       if (role !== 'ADMIN' && role !== 'PHARMACIST') {
@@ -109,7 +113,7 @@ function DashboardRouter() {
           </div>
         );
       }
-      return <ExpiryManagementPage />;
+      return <ExpiryManagementPage role={role} />;
     }
     if (currentView === 'reports') {
       if (role !== 'ADMIN') {
@@ -124,6 +128,34 @@ function DashboardRouter() {
         );
       }
       return <ReportsPage />;
+    }
+    if (currentView === 'staff') {
+      if (role !== 'ADMIN') {
+        return (
+          <div data-testid="access-denied-view" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center max-w-lg mx-auto">
+            <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-2" />
+            <h3 className="text-base font-bold text-rose-900">Access Restricted</h3>
+            <p className="text-xs text-rose-700 mt-1">
+              Staff management is restricted to Administrator role.
+            </p>
+          </div>
+        );
+      }
+      return <StaffPage />;
+    }
+    if (currentView === 'audit') {
+      if (role !== 'ADMIN') {
+        return (
+          <div data-testid="access-denied-view" className="p-8 bg-rose-50 border border-rose-200 rounded-2xl text-center max-w-lg mx-auto">
+            <ShieldAlert className="w-10 h-10 text-rose-600 mx-auto mb-2" />
+            <h3 className="text-base font-bold text-rose-900">Access Restricted</h3>
+            <p className="text-xs text-rose-700 mt-1">
+              Audit trail inspection is restricted to Administrator role.
+            </p>
+          </div>
+        );
+      }
+      return <AuditLogsPage />;
     }
     return renderDashboardByRole();
   };

@@ -10,7 +10,8 @@ import {
   Clock,
   ExternalLink,
   ShieldAlert,
-  RotateCcw
+  RotateCcw,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../services/api';
 import { StatCard } from '../components/common/StatCard';
@@ -138,6 +139,36 @@ export function AdminDashboard({ onNavigate }) {
           error={error}
           onRetry={fetchDashboardData}
         />
+        <StatCard
+          title="Low-Stock Medicines"
+          value={loading ? '...' : (data?.lowStockMedicineCount ?? '0')}
+          subtitle="At or below reorder threshold"
+          icon={AlertTriangle}
+          color="amber"
+          loading={loading}
+          error={error}
+          onRetry={fetchDashboardData}
+        />
+        <StatCard
+          title="Stock Valuation"
+          value={loading ? '...' : `₹${Number(data?.stockValuation || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          subtitle="Saleable inventory retail value"
+          icon={IndianRupee}
+          color="emerald"
+          loading={loading}
+          error={error}
+          onRetry={fetchDashboardData}
+        />
+        <StatCard
+          title="Pending Approvals"
+          value={loading ? '...' : (data?.pendingApprovalsCount ?? '0')}
+          subtitle="Purchases & stock adjustments"
+          icon={ShieldAlert}
+          color="rose"
+          loading={loading}
+          error={error}
+          onRetry={fetchDashboardData}
+        />
       </div>
 
       {/* Quick Actions Panel */}
@@ -145,7 +176,7 @@ export function AdminDashboard({ onNavigate }) {
         <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">
           Quick Actions
         </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <button
             onClick={() => onNavigate && onNavigate('medicines')}
             data-testid="quick-action-medicines"
@@ -153,7 +184,7 @@ export function AdminDashboard({ onNavigate }) {
           >
             <Pill className="w-5 h-5 text-emerald-600 mb-2 group-hover:scale-110 transition" />
             <span className="text-xs font-semibold text-slate-800 block">Manage Medicines</span>
-            <span className="text-[11px] text-slate-500 block">View & add items</span>
+            <span className="text-[11px] text-slate-500 block">Edit & deactivate SKUs</span>
           </button>
           <button
             onClick={() => onNavigate && onNavigate('suppliers')}
@@ -162,16 +193,34 @@ export function AdminDashboard({ onNavigate }) {
           >
             <Users className="w-5 h-5 text-blue-600 mb-2 group-hover:scale-110 transition" />
             <span className="text-xs font-semibold text-slate-800 block">Manage Suppliers</span>
-            <span className="text-[11px] text-slate-500 block">Distributor contacts</span>
+            <span className="text-[11px] text-slate-500 block">History & distributors</span>
           </button>
           <button
-            onClick={() => onNavigate && onNavigate('billing')}
+            onClick={() => onNavigate && onNavigate('purchases')}
+            data-testid="quick-action-purchases"
+            className="p-3 text-left bg-slate-50 hover:bg-rose-50 border border-slate-200/70 hover:border-rose-200 rounded-xl transition group"
+          >
+            <Package className="w-5 h-5 text-rose-600 mb-2 group-hover:scale-110 transition" />
+            <span className="text-xs font-semibold text-slate-800 block">Approvals & Stock</span>
+            <span className="text-[11px] text-slate-500 block">Purchases & adjustments</span>
+          </button>
+          <button
+            onClick={() => onNavigate && onNavigate('staff')}
             data-testid="quick-action-staff"
             className="p-3 text-left bg-slate-50 hover:bg-purple-50 border border-slate-200/70 hover:border-purple-200 rounded-xl transition group"
           >
             <ShieldAlert className="w-5 h-5 text-purple-600 mb-2 group-hover:scale-110 transition" />
-            <span className="text-xs font-semibold text-slate-800 block">POS Counter</span>
-            <span className="text-[11px] text-slate-500 block">Direct cashier screen</span>
+            <span className="text-xs font-semibold text-slate-800 block">Staff Management</span>
+            <span className="text-[11px] text-slate-500 block">Roles & activity</span>
+          </button>
+          <button
+            onClick={() => onNavigate && onNavigate('audit')}
+            data-testid="quick-action-audit"
+            className="p-3 text-left bg-slate-50 hover:bg-indigo-50 border border-slate-200/70 hover:border-indigo-200 rounded-xl transition group"
+          >
+            <Clock className="w-5 h-5 text-indigo-600 mb-2 group-hover:scale-110 transition" />
+            <span className="text-xs font-semibold text-slate-800 block">Audit Logs</span>
+            <span className="text-[11px] text-slate-500 block">Track sensitive ops</span>
           </button>
           <button
             onClick={() => onNavigate && onNavigate('reports')}
@@ -179,8 +228,8 @@ export function AdminDashboard({ onNavigate }) {
             className="p-3 text-left bg-slate-50 hover:bg-amber-50 border border-slate-200/70 hover:border-amber-200 rounded-xl transition group"
           >
             <TrendingUp className="w-5 h-5 text-amber-600 mb-2 group-hover:scale-110 transition" />
-            <span className="text-xs font-semibold text-slate-800 block">Audit & Reports</span>
-            <span className="text-[11px] text-slate-500 block">Revenue summaries</span>
+            <span className="text-xs font-semibold text-slate-800 block">GST & Reports</span>
+            <span className="text-[11px] text-slate-500 block">Sales, tax & valuation</span>
           </button>
         </div>
       </div>
