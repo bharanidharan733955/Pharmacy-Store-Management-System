@@ -3,10 +3,18 @@ package com.pharmacy.web.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 @Entity
-@Table(name = "stock_adjustments")
+@Table(
+        name = "stock_adjustments",
+        indexes = {
+                @Index(name = "idx_stock_adj_batch", columnList = "batch_number"),
+                @Index(name = "idx_stock_adj_status", columnList = "status"),
+                @Index(name = "idx_stock_adj_created_at", columnList = "created_at")
+        }
+)
 public class StockAdjustmentEntity {
 
     @Id

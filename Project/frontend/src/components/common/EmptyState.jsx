@@ -7,7 +7,7 @@ export function EmptyState({ title = 'No records found', message = 'There is cur
       <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
         <Icon className="w-6 h-6" />
       </div>
-      <h4 className="text-sm font-semibold text-slate-700 mb-1">{title}</h4>
+      <h4 className="font-display text-sm font-semibold text-slate-700 mb-1">{title}</h4>
       <p className="text-xs text-slate-500 max-w-sm">{message}</p>
     </div>
   );

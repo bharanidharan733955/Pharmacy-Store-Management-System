@@ -2,6 +2,7 @@ package com.pharmacy.web.controller;
 
 import com.pharmacy.core.model.Batch;
 import com.pharmacy.web.dto.CreatePurchaseOrderRequest;
+import com.pharmacy.web.dto.CreatePurchaseRequestDTO;
 import com.pharmacy.web.dto.PurchaseEntryRequest;
 import com.pharmacy.web.dto.ReceiveOrderItemRequest;
 import com.pharmacy.web.dto.StockAdjustmentRequest;
@@ -62,6 +63,26 @@ public class BatchController {
             @PathVariable String purchaseId,
             @RequestParam(name = "approved", defaultValue = "true") boolean approved) {
         return ResponseEntity.ok(pharmacyWebService.approvePurchase(purchaseId, approved));
+    }
+
+    @GetMapping("/purchase-requests")
+    @PreAuthorize("hasAnyRole('ADMIN', 'PHARMACIST')")
+    public ResponseEntity<List<Map<String, Object>>> getAllPurchaseRequests() {
+        return ResponseEntity.ok(pharmacyWebService.getAllPurchaseRequests());
+    }
+
+    @PostMapping("/purchase-requests")
+    @PreAuthorize("hasRole('PHARMACIST')")
+    public ResponseEntity<Map<String, Object>> createPurchaseRequest(@Valid @RequestBody CreatePurchaseRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(pharmacyWebService.createPurchaseRequest(request));
+    }
+
+    @PostMapping("/purchase-requests/{requestId}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> rejectPurchaseRequest(
+            @PathVariable String requestId,
+            @RequestParam(name = "reason", defaultValue = "") String reason) {
+        return ResponseEntity.ok(pharmacyWebService.rejectPurchaseRequest(requestId, reason));
     }
 
     @GetMapping("/purchase-orders")

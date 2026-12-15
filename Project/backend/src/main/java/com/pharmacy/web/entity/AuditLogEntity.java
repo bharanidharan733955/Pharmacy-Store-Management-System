@@ -3,7 +3,14 @@ package com.pharmacy.web.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "audit_logs")
+@Table(
+        name = "audit_logs",
+        indexes = {
+                @Index(name = "idx_audit_username", columnList = "username"),
+                @Index(name = "idx_audit_action", columnList = "action"),
+                @Index(name = "idx_audit_timestamp", columnList = "timestamp")
+        }
+)
 public class AuditLogEntity {
 
     @Id

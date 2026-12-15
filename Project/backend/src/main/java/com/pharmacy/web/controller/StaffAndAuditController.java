@@ -3,6 +3,7 @@ package com.pharmacy.web.controller;
 import com.pharmacy.web.dto.CreateStaffRequest;
 import com.pharmacy.web.service.PharmacyWebService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -54,5 +55,12 @@ public class StaffAndAuditController {
     @GetMapping("/audit")
     public ResponseEntity<List<Map<String, Object>>> getAllAuditLogs() {
         return ResponseEntity.ok(pharmacyWebService.getAllAuditLogs());
+    }
+
+    @GetMapping("/audit/paged")
+    public ResponseEntity<Page<Map<String, Object>>> getAuditLogsPaged(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "20") int size) {
+        return ResponseEntity.ok(pharmacyWebService.getAuditLogsPaged(page, size));
     }
 }

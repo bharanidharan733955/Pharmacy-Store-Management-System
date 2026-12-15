@@ -12,6 +12,8 @@ public class CreatePurchaseOrderRequest {
     @NotBlank(message = "Supplier ID is required")
     private String supplierId;
 
+    private String requestId;
+
     @NotEmpty(message = "At least one medicine item is required")
     @Valid
     private List<OrderLineItem> items;
@@ -56,6 +58,14 @@ public class CreatePurchaseOrderRequest {
 
     public void setSupplierId(String supplierId) {
         this.supplierId = supplierId;
+    }
+
+    public String getRequestId() {
+        return requestId;
+    }
+
+    public void setRequestId(String requestId) {
+        this.requestId = requestId;
     }
 
     public List<OrderLineItem> getItems() {

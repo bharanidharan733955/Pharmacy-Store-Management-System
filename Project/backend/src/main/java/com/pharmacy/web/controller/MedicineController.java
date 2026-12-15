@@ -4,6 +4,7 @@ import com.pharmacy.core.model.Medicine;
 import com.pharmacy.web.dto.CreateMedicineRequest;
 import com.pharmacy.web.service.PharmacyWebService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,6 +32,14 @@ public class MedicineController {
     public ResponseEntity<List<Map<String, Object>>> getMedicineCatalog(
             @RequestParam(name = "includeInactive", defaultValue = "false") boolean includeInactive) {
         return ResponseEntity.ok(pharmacyWebService.getMedicineCatalog(includeInactive));
+    }
+
+    @GetMapping("/catalog/paged")
+    public ResponseEntity<Page<Map<String, Object>>> getMedicineCatalogPaged(
+            @RequestParam(name = "includeInactive", defaultValue = "false") boolean includeInactive,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size) {
+        return ResponseEntity.ok(pharmacyWebService.getMedicineCatalogPaged(includeInactive, page, size));
     }
 
     @GetMapping("/{id}")

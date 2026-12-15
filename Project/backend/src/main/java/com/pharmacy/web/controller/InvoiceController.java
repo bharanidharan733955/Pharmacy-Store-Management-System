@@ -5,6 +5,7 @@ import com.pharmacy.web.dto.CartInvoiceRequest;
 import com.pharmacy.web.dto.CreateInvoiceRequest;
 import com.pharmacy.web.service.PharmacyWebService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,6 +34,14 @@ public class InvoiceController {
     @PreAuthorize("hasAnyRole('CASHIER', 'PHARMACIST', 'ADMIN')")
     public ResponseEntity<List<Map<String, Object>>> getAllInvoiceDetails() {
         return ResponseEntity.ok(pharmacyWebService.getAllInvoiceDetails());
+    }
+
+    @GetMapping("/paged")
+    @PreAuthorize("hasAnyRole('CASHIER', 'PHARMACIST', 'ADMIN')")
+    public ResponseEntity<Page<Map<String, Object>>> getInvoicesPaged(
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "10") int size) {
+        return ResponseEntity.ok(pharmacyWebService.getInvoiceDetailsPaged(page, size));
     }
 
     @GetMapping("/{id}")

@@ -8,7 +8,7 @@ export function AppLayout({ children, currentView, setCurrentView, viewTitle }) 
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
-      {/* Reusable Sidebar (Role-filtered) */}
+      {/* Left Navigation Sidebar */}
       <Sidebar
         currentView={currentView}
         setCurrentView={setCurrentView}
@@ -24,7 +24,6 @@ export function AppLayout({ children, currentView, setCurrentView, viewTitle }) 
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {/* Sectional ErrorBoundary protecting main content without crashing sidebar */}
           <ErrorBoundary title="Content Rendering Issue">
             {children}
           </ErrorBoundary>

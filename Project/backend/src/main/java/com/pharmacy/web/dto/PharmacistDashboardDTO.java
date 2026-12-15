@@ -1,9 +1,9 @@
 package com.pharmacy.web.dto;
 
-import com.pharmacy.core.model.Batch;
-
 import java.util.List;
 import java.util.Map;
+
+import com.pharmacy.core.model.Batch;
 
 public class PharmacistDashboardDTO {
 
@@ -18,6 +18,11 @@ public class PharmacistDashboardDTO {
     private long totalQuarantinedExpiredStock;
     private List<Batch> quarantinedBatches;
     private List<Map<String, Object>> reorderSuggestions;
+    private List<Map<String, Object>> waitingPurchaseOrders;
+    private List<Map<String, Object>> recentPurchaseOrders;
+    private List<Map<String, Object>> activeFefoBatches;
+    private List<Map<String, Object>> catalogStockSnapshot;
+    private long pendingPurchaseRequestsCount;
 
     public PharmacistDashboardDTO() {
     }
@@ -108,5 +113,45 @@ public class PharmacistDashboardDTO {
 
     public void setReorderSuggestions(List<Map<String, Object>> reorderSuggestions) {
         this.reorderSuggestions = reorderSuggestions;
+    }
+
+    public List<Map<String, Object>> getWaitingPurchaseOrders() {
+        return waitingPurchaseOrders;
+    }
+
+    public void setWaitingPurchaseOrders(List<Map<String, Object>> waitingPurchaseOrders) {
+        this.waitingPurchaseOrders = waitingPurchaseOrders;
+    }
+
+    public List<Map<String, Object>> getRecentPurchaseOrders() {
+        return recentPurchaseOrders;
+    }
+
+    public void setRecentPurchaseOrders(List<Map<String, Object>> recentPurchaseOrders) {
+        this.recentPurchaseOrders = recentPurchaseOrders;
+    }
+
+    public List<Map<String, Object>> getActiveFefoBatches() {
+        return activeFefoBatches;
+    }
+
+    public void setActiveFefoBatches(List<Map<String, Object>> activeFefoBatches) {
+        this.activeFefoBatches = activeFefoBatches;
+    }
+
+    public List<Map<String, Object>> getCatalogStockSnapshot() {
+        return catalogStockSnapshot;
+    }
+
+    public void setCatalogStockSnapshot(List<Map<String, Object>> catalogStockSnapshot) {
+        this.catalogStockSnapshot = catalogStockSnapshot;
+    }
+
+    public long getPendingPurchaseRequestsCount() {
+        return pendingPurchaseRequestsCount;
+    }
+
+    public void setPendingPurchaseRequestsCount(long pendingPurchaseRequestsCount) {
+        this.pendingPurchaseRequestsCount = pendingPurchaseRequestsCount;
     }
 }

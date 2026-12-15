@@ -192,6 +192,14 @@ export function CashierDashboard() {
 
       setLastCreatedInvoice(created);
       setCart([]);
+      setBillForm({
+        medicineId: medicines[0]?.id || 'M101',
+        quantity: 1,
+        batchNumber: '',
+        prescriptionReference: '',
+        paymentMethod: 'CASH',
+      });
+      setShowBillModal(false);
       addToast({
         type: 'success',
         message: `Invoice ${created.invoiceId} processed successfully! (₹${Number(created.totalAmount).toFixed(2)})`,
@@ -256,6 +264,50 @@ export function CashierDashboard() {
           correlationId={error.correlationId}
           onRetry={fetchDashboardData}
         />
+      )}
+
+      {/* Last Created Invoice Confirmation Banner */}
+      {lastCreatedInvoice && (
+        <div
+          data-testid="billing-success-card"
+          className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              Invoice Persisted Successfully! ({lastCreatedInvoice.invoiceId})
+            </div>
+            <div className="text-slate-600">
+              Item(s):{' '}
+              <span className="font-semibold text-slate-800">
+                {lastCreatedInvoice.itemsSummary || lastCreatedInvoice.medicineName}
+              </span>{' '}
+              (Qty: {lastCreatedInvoice.quantity}) • Total Billed:{' '}
+              <span className="font-bold text-emerald-700">
+                ₹{Number(lastCreatedInvoice.totalAmount).toFixed(2)}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              data-testid="print-receipt-btn"
+              onClick={() => setReceiptInvoice(lastCreatedInvoice)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-semibold hover:bg-emerald-100"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              Print Receipt
+            </button>
+            <button
+              type="button"
+              onClick={() => setLastCreatedInvoice(null)}
+              className="p-1.5 text-emerald-700 hover:bg-emerald-100 rounded-lg"
+              aria-label="Dismiss invoice confirmation"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
       )}
 
       {/* 2 Primary Metric Cards */}
@@ -451,40 +503,6 @@ export function CashierDashboard() {
               </div>
             )}
 
-            {/* Success Invoice Receipt preview */}
-            {lastCreatedInvoice && (
-              <div data-testid="billing-success-card" className="p-3.5 mb-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    Invoice Persisted Successfully!
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="print-receipt-btn"
-                    onClick={() => setReceiptInvoice(lastCreatedInvoice)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold hover:bg-emerald-100"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    Print Receipt
-                  </button>
-                </div>
-                <div className="text-slate-600">
-                  Invoice ID: <span className="font-mono font-bold text-slate-800">{lastCreatedInvoice.invoiceId}</span>
-                </div>
-                <div className="text-slate-600">
-                  Item(s):{' '}
-                  <span className="font-semibold text-slate-800">
-                    {lastCreatedInvoice.itemsSummary || lastCreatedInvoice.medicineName}
-                  </span>{' '}
-                  (Qty: {lastCreatedInvoice.quantity})
-                </div>
-                <div className="text-slate-600">
-                  Total Billed: <span className="font-bold text-emerald-700">₹{Number(lastCreatedInvoice.totalAmount).toFixed(2)}</span>
-                </div>
-              </div>
-            )}
-
             <form onSubmit={handleCreateInvoice} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-semibold text-slate-700 block mb-1">Selected Medicine</label>
@@ -654,7 +672,7 @@ export function CashierDashboard() {
                     <span>₹{previewSubtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Estimated GST</span>
+                    <span>GST</span>
                     <span>₹{previewGst.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between font-bold text-slate-900 pt-1 border-t border-slate-200">
@@ -685,7 +703,6 @@ export function CashierDashboard() {
                 </button>
                 <button
                   type="submit"
-                  onClick={handleCreateInvoice}
                   disabled={billingSubmitting}
                   data-testid="billing-submit-btn"
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition shadow-xs disabled:opacity-50 flex items-center gap-2"

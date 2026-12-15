@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pill, Shield, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Pill, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -32,7 +32,6 @@ export function LoginPage({ onLoginSuccess }) {
         message: err.message || 'Login failed. Please check credentials.',
       });
     } finally {
-      // Guaranteed loading cleanup
       setSubmitting(false);
     }
   };
@@ -46,16 +45,14 @@ export function LoginPage({ onLoginSuccess }) {
   return (
     <div data-testid="login-page" className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-3xl p-8 shadow-2xl border border-slate-100">
-        {/* Brand Header */}
         <div className="text-center mb-6">
           <div className="w-14 h-14 bg-emerald-600 rounded-2xl mx-auto flex items-center justify-center text-white mb-3 shadow-md">
             <Pill className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">PharmaCare System</h1>
+          <h1 className="font-display text-2xl font-bold text-slate-900 tracking-tight">PharmaCare System</h1>
           <p className="text-xs text-slate-500 mt-1">Role-Based Pharmacy Store Management</p>
         </div>
 
-        {/* Error Feedback */}
         {loginError && (
           <div data-testid="login-error-banner" className="mb-4 p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
@@ -107,9 +104,8 @@ export function LoginPage({ onLoginSuccess }) {
           </button>
         </form>
 
-        {/* Demo Fast Logins for 3 Roles */}
         <div className="mt-8 pt-6 border-t border-slate-100">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-3">
+          <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 text-center mb-3">
             Quick 1-Click Role Accounts
           </p>
           <div className="grid grid-cols-3 gap-2 text-xs font-semibold">

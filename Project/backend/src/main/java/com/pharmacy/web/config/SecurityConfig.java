@@ -60,13 +60,14 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Admin-only management, reports, staff, and audit
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/admin").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/reports").hasRole("ADMIN")
                         .requestMatchers("/api/dashboard/pharmacist").hasAnyRole("PHARMACIST", "ADMIN")
-                        .requestMatchers("/api/dashboard/cashier").hasAnyRole("CASHIER", "ADMIN", "PHARMACIST")
+                        .requestMatchers("/api/dashboard/cashier").hasRole("CASHIER")
                         // Suppliers: Pharmacist can view; Admin manages create/update/deactivate/history
                         .requestMatchers(HttpMethod.GET, "/api/suppliers/*/history").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/suppliers/**").hasAnyRole("ADMIN", "PHARMACIST")
@@ -78,7 +79,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/medicines/**").hasAnyRole("ADMIN", "PHARMACIST")
                         .requestMatchers(HttpMethod.PUT, "/api/medicines/**").hasAnyRole("ADMIN", "PHARMACIST")
                         .requestMatchers(HttpMethod.PATCH, "/api/medicines/**").hasRole("ADMIN")
-                        // Inventory, Purchases, Expiry & Adjustments (Admin + Pharmacist; approvals Admin-only; PO receipt checkboxes Pharmacist-only)
+                        // Inventory, Purchases, Expiry & Adjustments (Admin + Pharmacist; Pharmacist requests medicines; Admin orders from supplier; PO receipt checkboxes Pharmacist-only)
+                        .requestMatchers(HttpMethod.GET, "/api/batches/purchase-requests/**").hasAnyRole("ADMIN", "PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/purchase-requests").hasRole("PHARMACIST")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/purchase-requests/*/reject").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/batches/purchase-orders/**").hasAnyRole("ADMIN", "PHARMACIST")
                         .requestMatchers(HttpMethod.POST, "/api/batches/purchase-orders/*/confirm-received").hasRole("PHARMACIST")
                         .requestMatchers(HttpMethod.POST, "/api/batches/purchase-orders").hasRole("ADMIN")

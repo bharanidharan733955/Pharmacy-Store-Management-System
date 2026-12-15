@@ -3,12 +3,20 @@ package com.pharmacy.web.entity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "batches")
+@Table(
+        name = "batches",
+        indexes = {
+                @Index(name = "idx_batches_medicine_id", columnList = "medicine_id"),
+                @Index(name = "idx_batches_expiry_date", columnList = "expiry_date"),
+                @Index(name = "idx_batches_quarantine_disp", columnList = "quarantined, expiry_disposition")
+        }
+)
 public class BatchEntity {
 
     @Id

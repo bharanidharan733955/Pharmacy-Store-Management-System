@@ -301,4 +301,198 @@ public class SecurityAndExceptionHandlingTest {
                 .andExpect(jsonPath("$.returnedQuantity", greaterThan(0)))
                 .andExpect(jsonPath("$.quantity").value(0));
     }
+
+    @Test
+    @DisplayName("Test 9m: Admin reports reconcile exact paid sales, GST, approved purchases, and saleable stock valuation")
+    @WithMockUser(username = "admin", roles = {"ADMIN"})
+    public void testAdminReportsReconcileExactTotals() throws Exception {
+        String resp = mockMvc.perform(get("/api/dashboard/reports"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var root = objectMapper.readTree(resp);
+        double totalRevenue = root.get("totalRevenue").asDouble();
+        double totalSubtotal = root.get("totalSubtotalRevenue").asDouble();
+        double totalGst = root.get("totalGstCollected").asDouble();
+        double totalPurchaseSpend = root.get("totalPurchaseSpend").asDouble();
+        double stockValuation = root.get("stockValuation").asDouble();
+
+        double paidSum = 0.0;
+        for (var inv : root.get("recentInvoices")) {
+            if ("PAID".equalsIgnoreCase(inv.get("status").asText())) {
+                paidSum += inv.get("totalAmount").asDouble();
+            }
+        }
+        double approvedSpend = 0.0;
+        for (var pur : root.get("recentPurchases")) {
+            if ("APPROVED".equalsIgnoreCase(pur.get("approvalStatus").asText())) {
+                approvedSpend += pur.get("totalCost").asDouble();
+            }
+        }
+        double catValSum = 0.0;
+        var catValNode = root.get("categoryValuation");
+        for (var field = catValNode.fields(); field.hasNext(); ) {
+            catValSum += field.next().getValue().asDouble();
+        }
+
+        org.junit.jupiter.api.Assertions.assertEquals(totalRevenue, Math.round(paidSum * 100.0) / 100.0, 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(totalRevenue, Math.round((totalSubtotal + totalGst) * 100.0) / 100.0, 0.02);
+        org.junit.jupiter.api.Assertions.assertEquals(totalPurchaseSpend, Math.round(approvedSpend * 100.0) / 100.0, 0.01);
+        org.junit.jupiter.api.Assertions.assertEquals(stockValuation, Math.round(catValSum * 100.0) / 100.0, 0.01);
+    }
+
+    @Test
+    void testPharmacistPurchaseRequestAndAdminOrderFlow() throws Exception {
+        String reqPayload = """
+                {
+                  "medicineId": "M101",
+                  "quantity": 40,
+                  "reason": "Low stock"
+                }
+                """;
+
+        // Admin cannot create a pharmacist medicine request
+        mockMvc.perform(post("/api/batches/purchase-requests")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reqPayload))
+                .andExpect(status().isForbidden());
+
+        // Pharmacist creates a purchase request
+        String createReqBody = mockMvc.perform(post("/api/batches/purchase-requests")
+                        .with(user("pharmacist").roles("PHARMACIST"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reqPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.medicineId").value("M101"))
+                .andExpect(jsonPath("$.requestedQuantity").value(40))
+                .andExpect(jsonPath("$.status").value("PENDING_ORDER"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String reqId = objectMapper.readTree(createReqBody).get("requestId").asText();
+
+        // Admin places a supplier purchase order linked to the request
+        String orderPayload = String.format("""
+                {
+                  "supplierId": "S101",
+                  "requestId": "%s",
+                  "items": [
+                    { "medicineId": "M101", "quantity": 40 }
+                  ]
+                }
+                """, reqId);
+
+        String createOrderBody = mockMvc.perform(post("/api/batches/purchase-orders")
+                        .with(user("admin").roles("ADMIN"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderPayload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("WAITING"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        String orderId = objectMapper.readTree(createOrderBody).get("orderId").asText();
+
+        // Request status is now ORDERED and linked to the generated PO
+        String listBody = mockMvc.perform(get("/api/batches/purchase-requests")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        var requestsNode = objectMapper.readTree(listBody);
+        boolean matched = false;
+        for (var node : requestsNode) {
+            if (reqId.equals(node.get("requestId").asText())) {
+                org.junit.jupiter.api.Assertions.assertEquals("ORDERED", node.get("status").asText());
+                org.junit.jupiter.api.Assertions.assertEquals(orderId, node.get("orderId").asText());
+                matched = true;
+                break;
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(matched, "Created purchase request should appear with ORDERED status");
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    @DisplayName("Test 9o: Returned expired batches are excluded from Pharmacist dashboard expired and quarantined counts")
+    public void testReturnedExpiredBatchExcludedFromDashboardCount() throws Exception {
+        // B2024-EXP starts expired in seed data
+        String beforeResp = mockMvc.perform(get("/api/dashboard/pharmacist")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var beforeExpired = objectMapper.readTree(beforeResp).get("expiredBatchesRequiringAttention");
+        boolean foundBefore = false;
+        for (var node : beforeExpired) {
+            if ("B2024-EXP".equals(node.get("batchNumber").asText())) {
+                foundBefore = true;
+                break;
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(foundBefore, "B2024-EXP should initially appear in expiredBatchesRequiringAttention");
+
+        // Pharmacist declares B2024-EXP expired, Admin moves it to return
+        mockMvc.perform(post("/api/batches/B2024-EXP/declare-expired")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/batches/B2024-EXP/move-to-return")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.expiryDisposition").value("MOVED_TO_RETURN"));
+
+        // Returned expired batch must be excluded from dashboard expired & quarantined counts
+        String afterResp = mockMvc.perform(get("/api/dashboard/pharmacist")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        var afterRoot = objectMapper.readTree(afterResp);
+        for (var node : afterRoot.get("expiredBatchesRequiringAttention")) {
+            org.junit.jupiter.api.Assertions.assertNotEquals("B2024-EXP", node.get("batchNumber").asText(),
+                    "Returned batch should be excluded from expiredBatchesRequiringAttention");
+        }
+        for (var node : afterRoot.get("quarantinedBatches")) {
+            org.junit.jupiter.api.Assertions.assertNotEquals("B2024-EXP", node.get("batchNumber").asText(),
+                    "Returned batch should be excluded from quarantinedBatches");
+        }
+    }
+
+    @Test
+    @DisplayName("Test 9p: OpenAPI Swagger spec and paginated endpoints work with proper Page metadata")
+    public void testOpenApiDocsAndPaginatedEndpoints() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title").value("Pharmacy Store Management System API"));
+
+        mockMvc.perform(get("/api/medicines/catalog/paged?page=0&size=2")
+                        .with(user("pharmacist").roles("PHARMACIST")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(lessThanOrEqualTo(2))))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.number").value(0))
+                .andExpect(jsonPath("$.totalElements", greaterThanOrEqualTo(1)));
+
+        mockMvc.perform(get("/api/invoices/paged?page=0&size=5")
+                        .with(user("cashier").roles("CASHIER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.size").value(5));
+
+        mockMvc.perform(get("/api/admin/audit/paged?page=0&size=5")
+                        .with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.size").value(5));
+    }
 }

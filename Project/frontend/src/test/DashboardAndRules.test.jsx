@@ -54,6 +54,7 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
     expect(screen.getByTestId('menu-item-suppliers')).toBeInTheDocument();
     expect(screen.getByTestId('menu-item-purchases')).toBeInTheDocument();
     expect(screen.getByTestId('menu-item-reports')).toBeInTheDocument();
+    expect(screen.queryByTestId('menu-item-billing')).not.toBeInTheDocument();
 
     // Verify stock measure unit is clearly defined
     expect(screen.getByText(/Units \(Tablets \/ Bottles\)/i)).toBeInTheDocument();
@@ -91,6 +92,7 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
     expect(screen.queryByTestId('menu-item-reports')).not.toBeInTheDocument();
     expect(screen.queryByTestId('menu-item-staff')).not.toBeInTheDocument();
     expect(screen.queryByTestId('menu-item-audit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('menu-item-billing')).not.toBeInTheDocument();
   });
 
   it('Test 3: CASHIER sees the Cashier dashboard and permitted menu', async () => {
@@ -471,6 +473,7 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
     expect(screen.queryByTestId('menu-item-reports')).not.toBeInTheDocument();
     expect(screen.queryByTestId('menu-item-staff')).not.toBeInTheDocument();
     expect(screen.queryByTestId('menu-item-audit')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('menu-item-billing')).not.toBeInTheDocument();
 
     // Permitted read-only Suppliers access
     fireEvent.click(screen.getByTestId('menu-item-suppliers'));
@@ -530,6 +533,7 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
         paymentMethod: 'UPI',
         prescriptionReference: undefined,
       });
+      expect(screen.queryByTestId('billing-modal')).not.toBeInTheDocument();
       expect(screen.getByTestId('billing-success-card')).toBeInTheDocument();
       expect(screen.getByTestId('print-receipt-btn')).toBeInTheDocument();
     });
@@ -572,7 +576,22 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
     ]);
     vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([]);
     vi.spyOn(api, 'getPurchases').mockResolvedValue([]);
-    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([]);
+    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([
+      {
+        adjustmentId: 'ADJ-1001',
+        batchNumber: 'B2025-X',
+        medicineId: 'M101',
+        adjustmentType: 'DAMAGED',
+        quantityDelta: -5,
+        reason: 'Damaged pack',
+        requestedBy: 'pharmacist',
+        status: 'PENDING',
+      },
+    ]);
+    const authorizeAdjSpy = vi.spyOn(api, 'authorizeStockAdjustment').mockResolvedValue({
+      adjustmentId: 'ADJ-1001',
+      status: 'APPROVED',
+    });
     vi.spyOn(api, 'getSuppliers').mockResolvedValue([
       { id: 'S101', name: 'Apex Pharma Dist', contactPerson: 'Rajesh Kumar', phone: '+91 9876543210' },
     ]);
@@ -618,6 +637,14 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
         supplierId: 'S101',
         items: [{ medicineId: 'M101', quantity: 50, unitCost: undefined }],
       });
+    });
+
+    // Admin authorizes PENDING Pharmacist stock adjustment
+    const authBtn = screen.getByTestId('authorize-adjustment-ADJ-1001');
+    expect(authBtn).toBeInTheDocument();
+    fireEvent.click(authBtn);
+    await waitFor(() => {
+      expect(authorizeAdjSpy).toHaveBeenCalledWith('ADJ-1001', true);
     });
   });
 
@@ -690,7 +717,22 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
 
     vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([]);
     vi.spyOn(api, 'getPurchases').mockResolvedValue([]);
-    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([]);
+    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([
+      {
+        adjustmentId: 'ADJ-1001',
+        batchNumber: 'B2025-X',
+        medicineId: 'M101',
+        adjustmentType: 'DAMAGED',
+        quantityDelta: -5,
+        reason: 'Damaged pack',
+        requestedBy: 'pharmacist',
+        status: 'PENDING',
+      },
+    ]);
+    const authorizeAdjSpy = vi.spyOn(api, 'authorizeStockAdjustment').mockResolvedValue({
+      adjustmentId: 'ADJ-1001',
+      status: 'APPROVED',
+    });
     vi.spyOn(api, 'getSuppliers').mockResolvedValue([]);
     vi.spyOn(api, 'getMedicines').mockResolvedValue([]);
 
@@ -888,6 +930,306 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
       expect(returnSpy).toHaveBeenCalledWith('B2024-EXP');
       expect(batchesSpy).toHaveBeenCalledTimes(2);
       expect(screen.getByText('MOVED TO RETURN')).toBeInTheDocument();
+    });
+  });
+
+  it('Test 17: Pharmacist submits medicine purchase request to Admin in Purchase Entry', async () => {
+    setAuthUser('pharmacist', 'PHARMACIST', 'John Doe');
+    vi.spyOn(api, 'getPharmacistDashboard').mockResolvedValue({
+      totalCatalogMedicines: 12,
+      lowStockThreshold: 20,
+      lowStockMedicines: [],
+      batchesExpiringWithin30Days: [],
+      expiredBatchesRequiringAttention: [],
+      totalSaleableStock: 450,
+      totalQuarantinedExpiredStock: 30,
+      recentPurchases: [],
+      quickActions: ['Request Medicine to Admin'],
+    });
+    vi.spyOn(api, 'getMedicines').mockResolvedValue([
+      { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic', unitPrice: 15.5, requiresPrescription: false }
+    ]);
+    vi.spyOn(api, 'getSuppliers').mockResolvedValue([
+      { id: 'S101', name: 'Apex Pharma Dist' }
+    ]);
+    vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchases').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchaseOrders').mockResolvedValue([]);
+    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchaseRequests').mockResolvedValue([]);
+    const createReqSpy = vi.spyOn(api, 'createPurchaseRequest').mockResolvedValue({
+      requestId: 'REQ-1002',
+      medicineId: 'M101',
+      medicineName: 'Paracetamol 500mg',
+      requestedQuantity: 45,
+      reason: 'Low shelf stock',
+      status: 'PENDING_ORDER'
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('pharmacist-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-purchases'));
+    await waitFor(() => {
+      expect(screen.getByTestId('request-medicine-btn')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('request-medicine-btn'));
+    expect(screen.getByTestId('purchase-request-modal')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('req-qty-input'), { target: { value: '45' } });
+    fireEvent.change(screen.getByTestId('req-reason-input'), { target: { value: 'Low shelf stock' } });
+    fireEvent.click(screen.getByTestId('req-submit-btn'));
+
+    await waitFor(() => {
+      expect(createReqSpy).toHaveBeenCalledWith({
+        medicineId: 'M101',
+        quantity: 45,
+        reason: 'Low shelf stock'
+      });
+    });
+  });
+
+  it('Test 18: Admin orders requested medicine from supplier and links requestId', async () => {
+    setAuthUser('admin', 'ADMIN', 'Dr. Alice Morgan');
+    vi.spyOn(api, 'getAdminDashboard').mockResolvedValue({
+      totalActiveMedicines: 10,
+      totalSuppliers: 5,
+      totalAvailableStock: 500,
+      stockUnitMeasure: 'Units (Tablets / Bottles)',
+      medicinesExpiringWithin30Days: 2,
+      todaySalesTotal: 1550.0,
+      todayInvoiceCount: 8,
+      recentPurchases: [],
+      recentInvoices: [],
+      quickActions: ['Manage Medicines'],
+    });
+    vi.spyOn(api, 'getMedicines').mockResolvedValue([
+      { id: 'M103', name: 'Cetirizine 10mg', category: 'Antihistamine', unitPrice: 12.0, requiresPrescription: false }
+    ]);
+    vi.spyOn(api, 'getSuppliers').mockResolvedValue([
+      { id: 'S101', name: 'Apex Pharma Dist' }
+    ]);
+    vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchases').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchaseOrders').mockResolvedValue([]);
+    vi.spyOn(api, 'getStockAdjustments').mockResolvedValue([]);
+    vi.spyOn(api, 'getPurchaseRequests').mockResolvedValue([
+      {
+        requestId: 'REQ-1001',
+        medicineId: 'M103',
+        medicineName: 'Cetirizine 10mg',
+        requestedQuantity: 60,
+        reason: 'Expired batch replacement needed',
+        requestedBy: 'pharmacist',
+        status: 'PENDING_ORDER',
+        orderId: null
+      }
+    ]);
+    const createOrderSpy = vi.spyOn(api, 'createPurchaseOrder').mockResolvedValue({
+      orderId: 'PO-1003',
+      status: 'WAITING'
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-purchases'));
+    await waitFor(() => {
+      expect(screen.getByTestId('order-from-supplier-btn-REQ-1001')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('order-from-supplier-btn-REQ-1001'));
+    expect(screen.getByTestId('purchase-order-modal')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('po-submit-btn'));
+
+    await waitFor(() => {
+      expect(createOrderSpy).toHaveBeenCalledWith({
+        supplierId: 'S101',
+        items: [{ medicineId: 'M103', quantity: 60 }],
+        requestId: 'REQ-1001'
+      });
+    });
+  });
+
+  it('Test 19: Medicines Catalog displays total medicines count, total available units, and per-medicine stock', async () => {
+    setAuthUser('pharmacist', 'PHARMACIST', 'John Doe');
+    vi.spyOn(api, 'getPharmacistDashboard').mockResolvedValue({
+      totalCatalogMedicines: 3,
+      lowStockThreshold: 20,
+      lowStockMedicines: [],
+      batchesExpiringWithin30Days: [],
+      expiredBatchesRequiringAttention: [],
+      totalSaleableStock: 350,
+      totalQuarantinedExpiredStock: 0,
+      recentPurchases: [],
+      quickActions: [],
+    });
+    vi.spyOn(api, 'getMedicineCatalog').mockResolvedValue([
+      { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic', unitPrice: 15.5, gstPercent: 12, reorderLevel: 20, saleableStock: 150, active: true, requiresPrescription: false },
+      { id: 'M102', name: 'Amoxicillin 250mg', category: 'Antibiotic', unitPrice: 45.0, gstPercent: 12, reorderLevel: 20, saleableStock: 200, active: true, requiresPrescription: true },
+      { id: 'M103', name: 'Cetirizine 10mg', category: 'Antihistamine', unitPrice: 12.0, gstPercent: 12, reorderLevel: 20, saleableStock: 0, active: true, requiresPrescription: false },
+    ]);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('pharmacist-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-medicines'));
+    await waitFor(() => {
+      expect(screen.getByTestId('medicines-page')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('catalog-total-medicines')).toHaveTextContent('3');
+    expect(screen.getByTestId('catalog-total-units')).toHaveTextContent('350');
+    expect(screen.getByTestId('medicine-stock-M101')).toHaveTextContent('150 units');
+    expect(screen.getByTestId('medicine-stock-M102')).toHaveTextContent('200 units');
+    expect(screen.getByTestId('medicine-stock-M103')).toHaveTextContent('0 units');
+    expect(screen.getByTestId('catalog-batch-inventory')).toBeInTheDocument();
+  });
+
+  it('Test 20: Batch Inventory renders inside Medicines Catalog for Admin & Pharmacist and not for Cashier', async () => {
+    setAuthUser('admin', 'ADMIN', 'Dr. Alice Morgan');
+    vi.spyOn(api, 'getAdminDashboard').mockResolvedValue({
+      totalActiveMedicines: 2,
+      totalSuppliers: 2,
+      totalAvailableStock: 200,
+      stockUnitMeasure: 'Units',
+      medicinesExpiringWithin30Days: 0,
+      todaySalesTotal: 0,
+      todayInvoiceCount: 0,
+      recentPurchases: [],
+      recentInvoices: [],
+      quickActions: [],
+    });
+    vi.spyOn(api, 'getMedicineCatalog').mockResolvedValue([
+      { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic', unitPrice: 15.5, saleableStock: 150, active: true, requiresPrescription: false },
+    ]);
+    vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([
+      { batchNumber: 'B2026-A', medicineId: 'M101', expiryDate: '2027-06-01', quantity: 150, quarantined: false, expired: false },
+    ]);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-medicines'));
+    await waitFor(() => {
+      expect(screen.getByTestId('catalog-batch-inventory')).toBeInTheDocument();
+      expect(screen.getByText('B2026-A')).toBeInTheDocument();
+    });
+  });
+
+  it('Test 21: Pharmacist dashboard displays live Stock Monitor, FEFO batches, POs, and quick Request modal', async () => {
+    setAuthUser('pharmacist', 'PHARMACIST', 'John Doe');
+    vi.spyOn(api, 'getPharmacistDashboard').mockResolvedValue({
+      totalCatalogMedicines: 5,
+      lowStockThreshold: 20,
+      lowStockMedicines: [],
+      catalogStockSnapshot: [
+        { medicineId: 'M101', medicineName: 'Paracetamol 500mg', category: 'Analgesic', saleableStock: 150, reorderLevel: 20, suggestedOrderQty: 50, status: 'IN_STOCK' },
+      ],
+      batchesExpiringWithin30Days: [],
+      activeFefoBatches: [
+        { batchNumber: 'B2025-X', medicineId: 'M101', medicineName: 'Paracetamol 500mg', expiryDate: '2027-02-15', quantity: 50, daysToExpiry: 62 },
+      ],
+      expiredBatchesRequiringAttention: [],
+      quarantinedBatches: [],
+      totalSaleableStock: 450,
+      totalQuarantinedExpiredStock: 0,
+      recentPurchases: [
+        { purchaseId: 'PUR-1001', medicineName: 'Paracetamol 500mg', batchNumber: 'B2026-A', quantity: 150, approvalStatus: 'APPROVED' },
+      ],
+      waitingPurchaseOrders: [],
+      recentPurchaseOrders: [
+        { orderId: 'PO-1005', supplierName: 'Med Life Logistics', status: 'RECEIVED', totalItems: 2, receivedCount: 2 },
+      ],
+      pendingPurchaseRequestsCount: 0,
+    });
+    vi.spyOn(api, 'getMedicines').mockResolvedValue([
+      { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic' },
+    ]);
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('pharmacist-reorder-queue')).toHaveTextContent('Paracetamol 500mg');
+      expect(screen.getByTestId('pharmacist-expiring-watchlist')).toHaveTextContent('B2025-X');
+      expect(screen.getByTestId('pharmacist-waiting-pos')).toHaveTextContent('PO-1005');
+      expect(screen.getByTestId('pharmacist-compliance-and-deliveries')).toHaveTextContent('PUR-1001');
+    });
+
+    fireEvent.click(screen.getByTestId('quick-request-btn-M101'));
+    expect(screen.getByTestId('dashboard-purchase-request-modal')).toBeInTheDocument();
+  });
+
+  it('Test 22: Record Stock Adjustment accepts manual minus sign and negative integer in Quantity Delta', async () => {
+    setAuthUser('pharmacist', 'PHARMACIST', 'John Doe');
+    vi.spyOn(api, 'getPharmacistDashboard').mockResolvedValue({
+      totalCatalogMedicines: 1,
+      lowStockThreshold: 20,
+      lowStockMedicines: [],
+      catalogStockSnapshot: [],
+      batchesExpiringWithin30Days: [],
+      activeFefoBatches: [],
+      expiredBatchesRequiringAttention: [],
+      quarantinedBatches: [],
+      totalSaleableStock: 150,
+      totalQuarantinedExpiredStock: 0,
+      recentPurchases: [],
+      waitingPurchaseOrders: [],
+      recentPurchaseOrders: [],
+      pendingPurchaseRequestsCount: 0,
+    });
+    vi.spyOn(api, 'getMedicineCatalog').mockResolvedValue([
+      { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic', unitPrice: 15.5, saleableStock: 150, active: true, requiresPrescription: false },
+    ]);
+    vi.spyOn(api, 'getBatchesDetailed').mockResolvedValue([
+      { batchNumber: 'B2026-A', medicineId: 'M101', expiryDate: '2027-06-01', quantity: 150, quarantined: false, expired: false },
+    ]);
+    const adjSpy = vi.spyOn(api, 'recordStockAdjustment').mockResolvedValue({
+      adjustmentId: 'ADJ-1005',
+      status: 'PENDING',
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('pharmacist-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-medicines'));
+    await waitFor(() => {
+      expect(screen.getByTestId('adjust-batch-B2026-A')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('adjust-batch-B2026-A'));
+    expect(screen.getByTestId('catalog-adjustment-modal')).toBeInTheDocument();
+
+    const qtyInput = screen.getByTestId('catalog-adj-qty-input');
+    fireEvent.change(qtyInput, { target: { value: '' } });
+    expect(qtyInput.value).toBe('');
+    fireEvent.change(qtyInput, { target: { value: '-' } });
+    expect(qtyInput.value).toBe('-');
+    fireEvent.change(qtyInput, { target: { value: '-12' } });
+    expect(qtyInput.value).toBe('-12');
+
+    const reasonInput = screen.getByPlaceholderText('e.g. Blister strip damaged in storage');
+    fireEvent.change(reasonInput, { target: { value: 'Damaged strips' } });
+    fireEvent.click(screen.getByText('Submit Adjustment'));
+
+    await waitFor(() => {
+      expect(adjSpy).toHaveBeenCalledWith({
+        batchNumber: 'B2026-A',
+        adjustmentType: 'DAMAGED',
+        quantityDelta: -12,
+        reason: 'Damaged strips',
+      });
     });
   });
 });

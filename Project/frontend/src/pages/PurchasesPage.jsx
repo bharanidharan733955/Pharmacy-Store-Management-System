@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, SlidersHorizontal, Check, X, ClipboardList, Trash2, Lock } from 'lucide-react';
+import { Plus, SlidersHorizontal, Check, X, ClipboardList, Trash2, Lock, Send } from 'lucide-react';
 import { api } from '../services/api';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ErrorBanner } from '../components/common/ErrorBanner';
@@ -8,8 +8,8 @@ import { useToast } from '../context/ToastContext';
 
 export function PurchasesPage({ role }) {
   const { addToast } = useToast();
+  const [purchaseRequests, setPurchaseRequests] = useState([]);
   const [purchaseOrders, setPurchaseOrders] = useState([]);
-  const [batches, setBatches] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [adjustments, setAdjustments] = useState([]);
   const [suppliersList, setSuppliersList] = useState([]);
@@ -17,6 +17,7 @@ export function PurchasesPage({ role }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const [showRequestModal, setShowRequestModal] = useState(false);
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showAdjModal, setShowAdjModal] = useState(false);
@@ -28,9 +29,17 @@ export function PurchasesPage({ role }) {
   // Per-item optional batch/expiry overrides typed by Pharmacist before clicking checkbox
   const [itemReceiptInputs, setItemReceiptInputs] = useState({});
 
+  // Pharmacist Purchase Request form state
+  const [requestForm, setRequestForm] = useState({
+    medicineId: '',
+    quantity: 50,
+    reason: '',
+  });
+
   // Admin Create Purchase Order form state
   const [orderForm, setOrderForm] = useState({
     supplierId: '',
+    requestId: '',
     selectedMedicineId: '',
     quantity: 50,
     unitCost: '',
@@ -50,7 +59,7 @@ export function PurchasesPage({ role }) {
   const [adjForm, setAdjForm] = useState({
     batchNumber: '',
     adjustmentType: 'DAMAGED',
-    quantityDelta: -5,
+    quantityDelta: '-5',
     reason: '',
   });
 
@@ -62,20 +71,24 @@ export function PurchasesPage({ role }) {
     setLoading(true);
     setError(null);
     try {
-      const [orderData, batchData, purchaseData, adjData, supData, medData] = await Promise.all([
+      const [reqData, orderData, purchaseData, adjData, supData, medData] = await Promise.all([
+        api.getPurchaseRequests ? api.getPurchaseRequests().catch(() => []) : Promise.resolve([]),
         api.getPurchaseOrders ? api.getPurchaseOrders().catch(() => []) : Promise.resolve([]),
-        api.getBatchesDetailed ? api.getBatchesDetailed().catch(() => api.getBatches()) : api.getBatches(),
         api.getPurchases ? api.getPurchases().catch(() => []) : Promise.resolve([]),
         api.getStockAdjustments ? api.getStockAdjustments().catch(() => []) : Promise.resolve([]),
         api.getSuppliers ? api.getSuppliers().catch(() => []) : Promise.resolve([]),
         api.getMedicines ? api.getMedicines().catch(() => []) : Promise.resolve([]),
       ]);
+      setPurchaseRequests(reqData);
       setPurchaseOrders(orderData);
-      setBatches(batchData);
       setPurchases(purchaseData);
       setAdjustments(adjData);
       setSuppliersList(supData);
       setMedicinesList(medData);
+      setRequestForm((prev) => ({
+        ...prev,
+        medicineId: prev.medicineId || medData[0]?.id || '',
+      }));
       setOrderForm((prev) => ({
         ...prev,
         supplierId: prev.supplierId || supData[0]?.id || '',
@@ -128,6 +141,62 @@ export function PurchasesPage({ role }) {
     }));
   };
 
+  const handleCreatePurchaseRequest = async (e) => {
+    e.preventDefault();
+    if (!requestForm.medicineId) {
+      addToast({ type: 'error', message: 'Please select a medicine to request.' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const created = await api.createPurchaseRequest({
+        medicineId: requestForm.medicineId,
+        quantity: Math.max(1, parseInt(requestForm.quantity, 10) || 1),
+        reason: requestForm.reason,
+      });
+      addToast({
+        type: 'success',
+        message: `Purchase request ${created.requestId} sent to Admin for supplier ordering.`,
+      });
+      setShowRequestModal(false);
+      setRequestForm((prev) => ({ ...prev, quantity: 50, reason: '' }));
+      fetchAll();
+    } catch (err) {
+      addToast({ type: 'error', errorCode: err.errorCode, message: err.message });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRejectPurchaseRequest = async (requestId) => {
+    try {
+      await api.rejectPurchaseRequest(requestId, 'Declined by Admin');
+      addToast({ type: 'success', message: `Purchase request ${requestId} rejected.` });
+      fetchAll();
+    } catch (err) {
+      addToast({ type: 'error', errorCode: err.errorCode, message: err.message });
+    }
+  };
+
+  const openOrderModalForRequest = (req) => {
+    setOrderForm((prev) => ({
+      ...prev,
+      requestId: req.requestId,
+      selectedMedicineId: req.medicineId,
+      quantity: req.requestedQuantity,
+      unitCost: '',
+      items: [
+        {
+          medicineId: req.medicineId,
+          medicineName: req.medicineName,
+          quantity: req.requestedQuantity,
+          unitCost: undefined,
+        },
+      ],
+    }));
+    setShowOrderModal(true);
+  };
+
   const handleCreatePurchaseOrder = async (e) => {
     e.preventDefault();
     const itemsToSubmit =
@@ -154,16 +223,18 @@ export function PurchasesPage({ role }) {
 
     setSubmitting(true);
     try {
-      const created = await api.createPurchaseOrder({
+      const payload = {
         supplierId: orderForm.supplierId,
         items: itemsToSubmit,
-      });
+        ...(orderForm.requestId ? { requestId: orderForm.requestId } : {}),
+      };
+      const created = await api.createPurchaseOrder(payload);
       addToast({
         type: 'success',
         message: `Purchase Order ${created.orderId} created (${created.totalItems} medicine item(s), Waiting receipt).`,
       });
       setShowOrderModal(false);
-      setOrderForm((prev) => ({ ...prev, items: [], quantity: 50, unitCost: '' }));
+      setOrderForm((prev) => ({ ...prev, requestId: '', items: [], quantity: 50, unitCost: '' }));
       fetchAll();
     } catch (err) {
       addToast({ type: 'error', errorCode: err.errorCode, message: err.message });
@@ -246,18 +317,23 @@ export function PurchasesPage({ role }) {
 
   const handleRecordAdjustment = async (e) => {
     e.preventDefault();
+    const parsedDelta = parseInt(String(adjForm.quantityDelta).trim(), 10);
+    if (Number.isNaN(parsedDelta) || parsedDelta === 0) {
+      addToast({ type: 'error', message: 'Enter a valid non-zero quantity delta (e.g. -5).' });
+      return;
+    }
     setSubmitting(true);
     try {
-      const res = await api.recordStockAdjustment(adjForm);
+      const res = await api.recordStockAdjustment({ ...adjForm, quantityDelta: parsedDelta });
       addToast({
         type: 'success',
         message:
-          res.status === 'PENDING_AUTHORIZATION'
+          (res.status === 'PENDING' || res.status === 'PENDING_AUTHORIZATION')
             ? `Submitted adjustment ${res.adjustmentId} for Admin authorization.`
             : `Stock adjustment ${res.adjustmentId} applied.`,
       });
       setShowAdjModal(false);
-      setAdjForm({ batchNumber: '', adjustmentType: 'DAMAGED', quantityDelta: -5, reason: '' });
+      setAdjForm({ batchNumber: '', adjustmentType: 'DAMAGED', quantityDelta: '-5', reason: '' });
       fetchAll();
     } catch (err) {
       addToast({ type: 'error', errorCode: err.errorCode, message: err.message });
@@ -292,34 +368,37 @@ export function PurchasesPage({ role }) {
     }
   };
 
-  const openAdjustmentForBatch = (batchNumber) => {
-    setAdjForm({
-      batchNumber,
-      adjustmentType: 'DAMAGED',
-      quantityDelta: -5,
-      reason: '',
-    });
-    setShowAdjModal(true);
-  };
-
   return (
     <div data-testid="purchases-page" className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            Purchase Orders, Batches & Reconciliation
+            Purchase Entry, Orders & Reconciliation
           </h2>
           <p className="text-sm text-slate-500">
             {isAdmin
               ? 'Order required medicines from suppliers, monitor Waiting/Received checklist status, and approve stock.'
-              : 'Verify incoming Purchase Order medicines with checkboxes, track FEFO batches, and reconcile stock.'}
+              : 'Request medicines from Admin, verify incoming Purchase Order medicines with checkboxes, and reconcile stock.'}
           </p>
         </div>
         {canRecord && (
           <div className="flex flex-wrap items-center gap-2">
+            {isPharmacist && (
+              <button
+                onClick={() => setShowRequestModal(true)}
+                data-testid="request-medicine-btn"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+              >
+                <Send className="w-4 h-4" />
+                Request Medicine to Admin
+              </button>
+            )}
             {isAdmin && (
               <button
-                onClick={() => setShowOrderModal(true)}
+                onClick={() => {
+                  setOrderForm((prev) => ({ ...prev, requestId: '', items: [] }));
+                  setShowOrderModal(true);
+                }}
                 data-testid="create-purchase-order-btn"
                 className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
               >
@@ -335,19 +414,127 @@ export function PurchasesPage({ role }) {
               <SlidersHorizontal className="w-4 h-4 text-amber-600" />
               Stock Adjustment
             </button>
-            <button
-              onClick={() => setShowAddModal(true)}
-              data-testid="record-purchase-btn"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
-            >
-              <Plus className="w-4 h-4" />
-              Record Purchase
-            </button>
+            {isAdmin && (
+              <button
+                onClick={() => setShowAddModal(true)}
+                data-testid="record-purchase-btn"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition"
+              >
+                <Plus className="w-4 h-4" />
+                Record Purchase
+              </button>
+            )}
           </div>
         )}
       </div>
 
       {error && <ErrorBanner title="Failed to Load Stock Data" message={error.message} onRetry={fetchAll} />}
+
+      {/* Medicine Purchase Requests (Pharmacist -> Admin) */}
+      <div data-testid="purchase-requests-section" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              Medicine Purchase Requests ({purchaseRequests.length})
+            </h3>
+            <p className="text-xs text-slate-500">
+              {isPharmacist
+                ? 'Submit medicine replenishment requests to Admin before Admin places the order with a supplier.'
+                : 'Review medicine requests submitted by Pharmacist and click "Order from Supplier" to create a supplier Purchase Order.'}
+            </p>
+          </div>
+        </div>
+
+        {loading ? (
+          <LoadingSpinner text="Loading purchase requests..." />
+        ) : purchaseRequests.length === 0 ? (
+          <EmptyState
+            title="No purchase requests yet"
+            message={
+              isPharmacist
+                ? 'Click "Request Medicine to Admin" to request stock replenishment.'
+                : 'Pharmacist medicine requests will appear here for supplier ordering.'
+            }
+          />
+        ) : (
+          <div
+            data-testid="purchase-requests-scroll-box"
+            className="max-h-[340px] overflow-y-auto overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/30 p-3"
+          >
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-slate-50 border-b border-slate-100 text-slate-400 font-medium">
+                <tr>
+                  <th className="py-2 px-2">Request ID</th>
+                  <th className="py-2 px-2">Medicine</th>
+                  <th className="py-2 px-2 text-right">Requested Qty</th>
+                  <th className="py-2 px-2">Notes / Reason</th>
+                  <th className="py-2 px-2">Requested By</th>
+                  <th className="py-2 px-2 text-center">Status</th>
+                  <th className="py-2 px-2">Supplier Order</th>
+                  {isAdmin && <th className="py-2 px-2 text-right">Admin Action</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-50">
+                {purchaseRequests.map((req) => (
+                  <tr key={req.requestId} className="hover:bg-slate-50/70">
+                    <td className="py-2.5 font-mono font-bold text-slate-800">{req.requestId}</td>
+                    <td className="py-2.5 font-semibold text-slate-800">
+                      {req.medicineName}{' '}
+                      <span className="font-mono text-[11px] text-slate-400">({req.medicineId})</span>
+                    </td>
+                    <td className="py-2.5 text-right font-bold text-slate-900">{req.requestedQuantity}</td>
+                    <td className="py-2.5 text-slate-600">{req.reason}</td>
+                    <td className="py-2.5 text-slate-500">{req.requestedBy}</td>
+                    <td className="py-2.5 text-center">
+                      <span
+                        data-testid={`req-status-badge-${req.requestId}`}
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          req.status === 'PENDING_ORDER'
+                            ? 'bg-amber-100 text-amber-800'
+                            : req.status === 'REJECTED'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 font-mono text-xs text-blue-700 font-semibold">
+                      {req.orderId || '-'}
+                    </td>
+                    {isAdmin && (
+                      <td className="py-2.5 text-right space-x-1">
+                        {req.status === 'PENDING_ORDER' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openOrderModalForRequest(req)}
+                              data-testid={`order-from-supplier-btn-${req.requestId}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white font-bold"
+                            >
+                              <ClipboardList className="w-3 h-3" />
+                              Order from Supplier
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRejectPurchaseRequest(req.requestId)}
+                              data-testid={`reject-request-btn-${req.requestId}`}
+                              className="inline-flex items-center gap-0.5 px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold"
+                            >
+                              <X className="w-3 h-3" />
+                              Reject
+                            </button>
+                          </>
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {/* Purchase Orders & Receipt Checklist Verification Section */}
       <div data-testid="purchase-orders-section" className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
@@ -376,7 +563,10 @@ export function PurchasesPage({ role }) {
             }
           />
         ) : (
-          <div className="space-y-4">
+          <div
+            data-testid="purchase-orders-scroll-box"
+            className="max-h-[460px] overflow-y-auto pr-2 space-y-4 rounded-xl border border-slate-100 bg-slate-50/30 p-3"
+          >
             {purchaseOrders.map((order) => {
               const totalItems = order.totalItems ?? order.items?.length ?? 0;
               const receivedCount =
@@ -473,7 +663,7 @@ export function PurchasesPage({ role }) {
                           </th>
                           <th className="pb-2">Medicine</th>
                           <th className="pb-2 text-right">Ordered Qty</th>
-                          <th className="pb-2 text-right">Est. Cost</th>
+                          <th className="pb-2 text-right">Unit Cost</th>
                           <th className="pb-2">Batch & Expiry</th>
                           <th className="pb-2 text-right">Verification</th>
                         </tr>
@@ -579,71 +769,6 @@ export function PurchasesPage({ role }) {
         )}
       </div>
 
-      {/* Batch Inventory */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-        <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">
-          Batch Inventory ({batches.length})
-        </h3>
-        {loading ? (
-          <LoadingSpinner text="Loading inventory batches..." />
-        ) : batches.length === 0 ? (
-          <EmptyState title="No batches recorded" message="No stock batches found in inventory." />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-100 text-slate-400 font-medium">
-                <tr>
-                  <th className="pb-2">Batch Number</th>
-                  <th className="pb-2">Medicine ID</th>
-                  <th className="pb-2">Expiry Date</th>
-                  <th className="pb-2 text-right">Available Qty</th>
-                  <th className="pb-2 text-center">Batch Status</th>
-                  {canRecord && <th className="pb-2 text-right">Reconcile</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {batches.map((b) => {
-                  const isExp = b.expired || new Date(b.expiryDate) < new Date();
-                  return (
-                    <tr key={b.batchNumber} className="hover:bg-slate-50/70">
-                      <td className="py-2.5 font-mono font-bold text-slate-800">{b.batchNumber}</td>
-                      <td className="py-2.5 font-mono text-slate-600">{b.medicineId}</td>
-                      <td className="py-2.5 text-slate-600 font-medium">{b.expiryDate}</td>
-                      <td className="py-2.5 text-right font-bold text-slate-900">{b.quantity}</td>
-                      <td className="py-2.5 text-center">
-                        {b.quarantined ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
-                            QUARANTINED
-                          </span>
-                        ) : isExp ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">
-                            EXPIRED (Needs Quarantine)
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                            Saleable Active
-                          </span>
-                        )}
-                      </td>
-                      {canRecord && (
-                        <td className="py-2.5 text-right">
-                          <button
-                            onClick={() => openAdjustmentForBatch(b.batchNumber)}
-                            className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 font-semibold"
-                          >
-                            Adjust
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
       {/* Purchase Records & Approvals */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
         <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3">
@@ -652,19 +777,22 @@ export function PurchasesPage({ role }) {
         {purchases.length === 0 ? (
           <EmptyState title="No purchase records" message="Incoming supplier deliveries appear here." />
         ) : (
-          <div className="overflow-x-auto">
+          <div
+            data-testid="incoming-purchases-scroll-box"
+            className="max-h-[360px] overflow-y-auto overflow-x-auto rounded-xl border border-slate-100 bg-slate-50/30 p-3"
+          >
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-100 text-slate-400 font-medium">
+              <thead className="sticky top-0 bg-slate-50 border-b border-slate-100 text-slate-400 font-medium">
                 <tr>
-                  <th className="pb-2">Purchase ID</th>
-                  <th className="pb-2">Supplier</th>
-                  <th className="pb-2">Medicine</th>
-                  <th className="pb-2">Batch</th>
-                  <th className="pb-2 text-right">Qty</th>
-                  <th className="pb-2 text-right">Unit Cost</th>
-                  <th className="pb-2">Recorded By</th>
-                  <th className="pb-2 text-center">Approval</th>
-                  {isAdmin && <th className="pb-2 text-right">Actions</th>}
+                  <th className="py-2 px-2">Purchase ID</th>
+                  <th className="py-2 px-2">Supplier</th>
+                  <th className="py-2 px-2">Medicine</th>
+                  <th className="py-2 px-2">Batch</th>
+                  <th className="py-2 px-2 text-right">Qty</th>
+                  <th className="py-2 px-2 text-right">Unit Cost</th>
+                  <th className="py-2 px-2">Recorded By</th>
+                  <th className="py-2 px-2 text-center">Approval</th>
+                  {isAdmin && <th className="py-2 px-2 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -768,7 +896,7 @@ export function PurchasesPage({ role }) {
                     <td className="py-2.5 text-center">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          adj.status === 'PENDING_AUTHORIZATION'
+                          (adj.status === 'PENDING' || adj.status === 'PENDING_AUTHORIZATION')
                             ? 'bg-amber-100 text-amber-800'
                             : adj.status === 'REJECTED'
                               ? 'bg-rose-100 text-rose-800'
@@ -780,7 +908,7 @@ export function PurchasesPage({ role }) {
                     </td>
                     {isAdmin && (
                       <td className="py-2.5 text-right space-x-1">
-                        {adj.status === 'PENDING_AUTHORIZATION' && (
+                        {(adj.status === 'PENDING' || adj.status === 'PENDING_AUTHORIZATION') && (
                           <>
                             <button
                               onClick={() => handleAuthorizeAdjustment(adj.adjustmentId, true)}
@@ -809,13 +937,87 @@ export function PurchasesPage({ role }) {
         )}
       </div>
 
+      {/* Pharmacist Request Medicine Modal */}
+      {showRequestModal && (
+        <div data-testid="purchase-request-modal" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 className="text-base font-bold text-slate-900 mb-1">Request Medicine to Admin</h3>
+            <p className="text-xs text-slate-500 mb-4">
+              Select the medicine and quantity needed. Admin will order it from an authorized supplier.
+            </p>
+
+            <form onSubmit={handleCreatePurchaseRequest} className="space-y-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Medicine</label>
+                <select
+                  data-testid="req-medicine-select"
+                  required
+                  value={requestForm.medicineId}
+                  onChange={(e) => setRequestForm({ ...requestForm, medicineId: e.target.value })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
+                >
+                  {medicinesList.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.id}) — Price ₹{Number(m.unitPrice).toFixed(2)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Requested Quantity</label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  data-testid="req-qty-input"
+                  value={requestForm.quantity}
+                  onChange={(e) => setRequestForm({ ...requestForm, quantity: parseInt(e.target.value, 10) || 1 })}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Reason / Notes</label>
+                <input
+                  type="text"
+                  data-testid="req-reason-input"
+                  value={requestForm.reason}
+                  onChange={(e) => setRequestForm({ ...requestForm, reason: e.target.value })}
+                  placeholder="e.g. Low stock replenishment needed"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRequestModal(false)}
+                  className="px-3 py-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  data-testid="req-submit-btn"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg disabled:opacity-50"
+                >
+                  {submitting ? 'Sending...' : 'Send Request to Admin'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Admin Create Purchase Order Modal */}
       {showOrderModal && (
         <div data-testid="purchase-order-modal" className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-900 mb-1">Order Required Medicines</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Select a supplier and medicines to order. The order remains in <strong>Waiting</strong> status until Pharmacist checks off all medicines received.
+              {orderForm.requestId
+                ? `Ordering from supplier for Pharmacist request ${orderForm.requestId}.`
+                : 'Select a supplier and medicines to order. The order remains in Waiting status until Pharmacist checks off all medicines received.'}
             </p>
 
             <form onSubmit={handleCreatePurchaseOrder} className="space-y-3.5 text-xs">
@@ -866,7 +1068,7 @@ export function PurchasesPage({ role }) {
                     />
                   </div>
                   <div>
-                    <label className="font-semibold text-slate-700 block mb-1">Est. Unit Cost (₹)</label>
+                    <label className="font-semibold text-slate-700 block mb-1">Unit Cost (₹)</label>
                     <input
                       type="number"
                       step="0.01"
@@ -1080,10 +1282,18 @@ export function PurchasesPage({ role }) {
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Quantity Delta</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
+                    data-testid="adj-qty-input"
                     value={adjForm.quantityDelta}
-                    onChange={(e) => setAdjForm({ ...adjForm, quantityDelta: parseInt(e.target.value, 10) || 0 })}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (/^-?\d*$/.test(raw)) {
+                        setAdjForm({ ...adjForm, quantityDelta: raw });
+                      }
+                    }}
+                    placeholder="-5"
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
                   />
                 </div>

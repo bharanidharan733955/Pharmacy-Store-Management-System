@@ -32,7 +32,7 @@ public class DashboardController {
     }
 
     @GetMapping("/cashier")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN', 'PHARMACIST')")
+    @PreAuthorize("hasRole('CASHIER')")
     public ResponseEntity<CashierDashboardDTO> getCashierDashboard() {
         return ResponseEntity.ok(pharmacyWebService.getCashierDashboard());
     }
