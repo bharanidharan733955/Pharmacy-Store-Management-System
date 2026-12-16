@@ -73,4 +73,12 @@ public class MedicineController {
     public ResponseEntity<Map<String, Object>> activateMedicine(@PathVariable String id) {
         return ResponseEntity.ok(pharmacyWebService.setMedicineActive(id, true));
     }
+
+    @PatchMapping("/{id}/profit-percentage")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> updateMedicineProfitPercentage(
+            @PathVariable String id,
+            @RequestParam(name = "profitPercentage") double profitPercentage) {
+        return ResponseEntity.ok(pharmacyWebService.updateMedicineProfitPercentage(id, profitPercentage));
+    }
 }

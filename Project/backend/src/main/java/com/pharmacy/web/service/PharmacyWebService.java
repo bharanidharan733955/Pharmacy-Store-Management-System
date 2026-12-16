@@ -1,5 +1,7 @@
 package com.pharmacy.web.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -44,6 +46,7 @@ import com.pharmacy.web.dto.CreatePurchaseOrderRequest;
 import com.pharmacy.web.dto.CreatePurchaseRequestDTO;
 import com.pharmacy.web.dto.CreateStaffRequest;
 import com.pharmacy.web.dto.CreateSupplierRequest;
+import com.pharmacy.web.dto.PartialRefundRequest;
 import com.pharmacy.web.dto.PharmacistDashboardDTO;
 import com.pharmacy.web.dto.PurchaseEntryRequest;
 import com.pharmacy.web.dto.ReceiveOrderItemRequest;
@@ -51,6 +54,7 @@ import com.pharmacy.web.dto.StockAdjustmentRequest;
 import com.pharmacy.web.entity.AuditLogEntity;
 import com.pharmacy.web.entity.BatchEntity;
 import com.pharmacy.web.entity.InvoiceEntity;
+import com.pharmacy.web.entity.InvoiceItemEntity;
 import com.pharmacy.web.entity.MedicineEntity;
 import com.pharmacy.web.entity.PurchaseLogEntity;
 import com.pharmacy.web.entity.PurchaseOrderEntity;
@@ -189,17 +193,22 @@ public class PharmacyWebService {
         }
 
         if (purchaseLogRepository.count() == 0) {
-            PurchaseLogEntity seedPurchase = new PurchaseLogEntity(
-                    "PUR-1001", "S101", "Apex Pharma Dist", "M101", "Paracetamol 500mg",
-                    "B2026-A", 150, LocalDate.now().plusMonths(6).toString(),
-                    LocalDateTime.now().minusDays(2).format(TS_FORMAT)
+            String seedTs = LocalDateTime.now().minusDays(2).format(TS_FORMAT);
+            List<PurchaseLogEntity> seedLogs = List.of(
+                    buildSeedPurchase("PUR-1001", "S101", "Apex Pharma Dist", "M101", "Paracetamol 500mg",
+                            "B2026-A", 150, 10.50, LocalDate.now().plusMonths(6).toString(), seedTs),
+                    buildSeedPurchase("PUR-1002", "S101", "Apex Pharma Dist", "M101", "Paracetamol 500mg",
+                            "B2025-X", 50, 10.50, LocalDate.now().plusMonths(2).toString(), seedTs),
+                    buildSeedPurchase("PUR-1003", "S102", "Med Life Logistics", "M102", "Amoxicillin 250mg",
+                            "B2026-B", 200, 31.50, LocalDate.now().plusMonths(12).toString(), seedTs),
+                    buildSeedPurchase("PUR-1004", "S102", "Med Life Logistics", "M103", "Cetirizine 10mg",
+                            "B2024-EXP", 30, 8.40, LocalDate.now().minusDays(10).toString(), seedTs),
+                    buildSeedPurchase("PUR-1005", "S101", "Apex Pharma Dist", "M104", "Morphine Sulfate 10mg",
+                            "B2026-M", 80, 84.00, LocalDate.now().plusMonths(18).toString(), seedTs)
             );
-            seedPurchase.setUnitCost(10.50);
-            seedPurchase.setApprovalStatus("APPROVED");
-            seedPurchase.setRecordedBy("pharmacist");
-            seedPurchase.setApprovedBy("admin");
-            purchaseLogRepository.save(seedPurchase);
+            purchaseLogRepository.saveAll(seedLogs);
         }
+        backfillSeedBatchPurchaseLogsIfMissing();
 
         if (invoiceRepository.count() == 0) {
             InvoiceEntity seedInvoice = new InvoiceEntity(
@@ -213,6 +222,20 @@ public class PharmacyWebService {
             seedInvoice.setStatus("PAID");
             seedInvoice.setBilledBy("cashier");
             seedInvoice.setItemsSummary("Paracetamol 500mg x 10 (B2026-A)");
+            seedInvoice.addItem(new InvoiceItemEntity(
+                    "M101",
+                    "Paracetamol 500mg",
+                    "Analgesic",
+                    "B2026-A",
+                    10,
+                    BigDecimal.valueOf(15.50).setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.valueOf(12.00).setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.valueOf(138.39).setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.valueOf(16.61).setScale(2, RoundingMode.HALF_UP),
+                    BigDecimal.valueOf(10.50).setScale(4, RoundingMode.HALF_UP),
+                    false
+            ));
             invoiceRepository.save(seedInvoice);
         }
 
@@ -403,6 +426,9 @@ public class PharmacyWebService {
         if (req.getReorderLevel() != null && req.getReorderLevel() >= 0) {
             entity.setReorderLevel(req.getReorderLevel());
         }
+        if (req.getProfitPercentage() != null && req.getProfitPercentage() >= 0) {
+            entity.setProfitPercentage(round2(req.getProfitPercentage()));
+        }
         MedicineEntity saved = medicineRepository.save(entity);
         recordAuditAction("MEDICINE_CREATED", "MEDICINE", saved.getId(),
                 "Added medicine '" + saved.getName() + "' (Price: " + saved.getUnitPrice() + ")");
@@ -423,10 +449,43 @@ public class PharmacyWebService {
         if (req.getReorderLevel() != null && req.getReorderLevel() >= 0) {
             entity.setReorderLevel(req.getReorderLevel());
         }
+        if (req.getProfitPercentage() != null && req.getProfitPercentage() >= 0) {
+            entity.setProfitPercentage(round2(req.getProfitPercentage()));
+        }
         MedicineEntity saved = medicineRepository.save(entity);
         recordAuditAction("MEDICINE_UPDATED", "MEDICINE", saved.getId(),
                 "Updated details for '" + saved.getName() + "' (Price: " + saved.getUnitPrice() + ")");
         return toMedicineDetailMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> updateMedicineProfitPercentage(String id, double profitPercentage) {
+        if (profitPercentage < 0) {
+            throw new BusinessRuleException("Profit percentage cannot be negative.");
+        }
+        MedicineEntity entity = medicineRepository.findByIdIgnoreCase(id.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("Medicine", id));
+        double roundedPct = round2(profitPercentage);
+        entity.setProfitPercentage(roundedPct);
+        Double latestCost = resolveLatestMedicineUnitCost(entity.getId());
+        if (latestCost != null && latestCost > 0) {
+            entity.setUnitPrice(round2(latestCost * (1.0 + roundedPct / 100.0)));
+        }
+        MedicineEntity saved = medicineRepository.save(entity);
+        recordAuditAction("MEDICINE_PROFIT_UPDATED", "MEDICINE", saved.getId(),
+                "Updated profit percentage for '" + saved.getName() + "' to " + roundedPct
+                        + "% (Retail Price: Rs " + saved.getUnitPrice() + ")");
+        return toMedicineDetailMap(saved);
+    }
+
+    private Double resolveLatestMedicineUnitCost(String medicineId) {
+        return purchaseLogRepository.findAll().stream()
+                .filter(p -> p.getMedicineId().equalsIgnoreCase(medicineId)
+                        && "APPROVED".equalsIgnoreCase(p.getApprovalStatus())
+                        && p.getUnitCost() > 0.0)
+                .max(Comparator.comparing(PurchaseLogEntity::getTimestamp))
+                .map(PurchaseLogEntity::getUnitCost)
+                .orElse(null);
     }
 
     @Transactional
@@ -920,6 +979,9 @@ public class PharmacyWebService {
                         : (targetItem.getExpectedUnitCost() != null && targetItem.getExpectedUnitCost() > 0
                             ? round2(targetItem.getExpectedUnitCost())
                             : 0.0);
+                if (unitCost == 0.0 && med.getUnitPrice() > 0) {
+                    unitCost = round2(med.getUnitPrice() / (1.0 + med.getProfitPercentage() / 100.0));
+                }
 
                 String purchaseId = "PUR-" + (1000 + purchaseLogRepository.count() + 1);
                 PurchaseLogEntity log = new PurchaseLogEntity(
@@ -927,6 +989,7 @@ public class PharmacyWebService {
                         med.getId(), med.getName(), batchNumber,
                         targetItem.getOrderedQuantity(), expiry.toString(), ts);
                 log.setUnitCost(unitCost);
+                log.setProfitPercentage(med.getProfitPercentage());
                 log.setApprovalStatus("APPROVED");
                 log.setRecordedBy(currentUsername());
                 log.setApprovedBy(order.getOrderedBy());
@@ -1082,6 +1145,9 @@ public class PharmacyWebService {
     // POS Billing, GST, Invoices, Cancellation & Refunds
     // -------------------------------------------------------------------------
 
+    private record BatchAllocation(String batchNumber, int quantity) {
+    }
+
     @Transactional
     public Invoice createInvoice(CreateInvoiceRequest req) {
         if (req.getMedicineId() == null || req.getMedicineId().isBlank()) {
@@ -1104,29 +1170,67 @@ public class PharmacyWebService {
             }
         }
 
-        String allocatedBatch = allocateBatchStock(medicine, req.getQuantity(), req.getBatchNumber());
+        List<BatchAllocation> allocations = allocateBatchAllocations(medicine, req.getQuantity(), req.getBatchNumber());
+        String allocatedBatch = allocations.stream().map(BatchAllocation::batchNumber).reduce((a, b) -> a + "," + b).orElse("");
 
-        double totalAmount = round2(medicine.getUnitPrice() * req.getQuantity());
-        double gstPct = medEntity.getGstPercent();
-        double gstAmount = round2(totalAmount * gstPct / (100.0 + gstPct));
-        double subtotal = round2(totalAmount - gstAmount);
+        BigDecimal totalBd = BigDecimal.valueOf(medicine.getUnitPrice())
+                .multiply(BigDecimal.valueOf(req.getQuantity()))
+                .setScale(2, RoundingMode.HALF_UP);
+        BigDecimal gstPctBd = BigDecimal.valueOf(medEntity.getGstPercent()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal gstBd = totalBd.multiply(gstPctBd)
+                .divide(BigDecimal.valueOf(100).add(gstPctBd), 2, RoundingMode.HALF_UP);
+        BigDecimal subtotalBd = totalBd.subtract(gstBd).setScale(2, RoundingMode.HALF_UP);
 
         String invoiceId = "INV-" + (1000 + invoiceRepository.count() + 1);
         String ts = LocalDateTime.now().format(TS_FORMAT);
-        InvoiceEntity entity = new InvoiceEntity(invoiceId, medicine.getName(), req.getQuantity(), totalAmount, ts);
+        InvoiceEntity entity = new InvoiceEntity(invoiceId, medicine.getName(), req.getQuantity(), totalBd.doubleValue(), ts);
         entity.setMedicineId(medicine.getId());
         entity.setBatchNumber(allocatedBatch);
-        entity.setSubtotalAmount(subtotal);
-        entity.setGstAmount(gstAmount);
+        entity.setSubtotalAmount(subtotalBd.doubleValue());
+        entity.setGstAmount(gstBd.doubleValue());
         entity.setPaymentMethod("CASH");
         entity.setStatus("PAID");
         entity.setPrescriptionReference(req.getPrescriptionReference() != null ? req.getPrescriptionReference().trim() : null);
         entity.setBilledBy(currentUsername());
         entity.setItemsSummary(medicine.getName() + " x " + req.getQuantity() + " (" + allocatedBatch + ")");
 
+        BigDecimal allocatedSubSum = BigDecimal.ZERO;
+        BigDecimal allocatedGstSum = BigDecimal.ZERO;
+        BigDecimal unitSellingPriceBd = BigDecimal.valueOf(medicine.getUnitPrice()).setScale(2, RoundingMode.HALF_UP);
+        for (int i = 0; i < allocations.size(); i++) {
+            BatchAllocation alloc = allocations.get(i);
+            boolean isLast = (i == allocations.size() - 1);
+            BigDecimal itemSub = isLast
+                    ? subtotalBd.subtract(allocatedSubSum).setScale(2, RoundingMode.HALF_UP)
+                    : subtotalBd.multiply(BigDecimal.valueOf(alloc.quantity()))
+                            .divide(BigDecimal.valueOf(req.getQuantity()), 2, RoundingMode.HALF_UP);
+            BigDecimal itemGst = isLast
+                    ? gstBd.subtract(allocatedGstSum).setScale(2, RoundingMode.HALF_UP)
+                    : gstBd.multiply(BigDecimal.valueOf(alloc.quantity()))
+                            .divide(BigDecimal.valueOf(req.getQuantity()), 2, RoundingMode.HALF_UP);
+            allocatedSubSum = allocatedSubSum.add(itemSub);
+            allocatedGstSum = allocatedGstSum.add(itemGst);
+
+            BigDecimal unitCost = resolveBatchUnitCost(alloc.batchNumber());
+            entity.addItem(new InvoiceItemEntity(
+                    medicine.getId(),
+                    medicine.getName(),
+                    medEntity.getCategory(),
+                    alloc.batchNumber(),
+                    alloc.quantity(),
+                    unitSellingPriceBd,
+                    gstPctBd,
+                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                    itemSub,
+                    itemGst,
+                    unitCost,
+                    unitCost == null
+            ));
+        }
+
         InvoiceEntity saved = invoiceRepository.save(entity);
         recordAuditAction("INVOICE_CREATED", "INVOICE", saved.getInvoiceId(),
-                "Billed " + req.getQuantity() + " x " + medicine.getName() + " = Rs " + totalAmount);
+                "Billed " + req.getQuantity() + " x " + medicine.getName() + " = Rs " + totalBd.doubleValue());
         return toInvoice(saved);
     }
 
@@ -1136,10 +1240,11 @@ public class PharmacyWebService {
             throw new BusinessRuleException("Billing cart cannot be empty.");
         }
 
-        double subtotal = 0.0;
-        double totalGst = 0.0;
+        BigDecimal subtotalBd = BigDecimal.ZERO;
+        BigDecimal totalGstBd = BigDecimal.ZERO;
         int totalUnits = 0;
         List<String> summaryParts = new ArrayList<>();
+        List<InvoiceItemEntity> lineEntities = new ArrayList<>();
         String firstMedId = null;
         String firstBatch = null;
 
@@ -1156,13 +1261,36 @@ public class PharmacyWebService {
                 throw new InvalidPrescriptionException(medicine.getId(), medicine.getName());
             }
 
-            String allocatedBatch = allocateBatchStock(medicine, item.getQuantity(), item.getBatchNumber());
-            double lineSub = round2(medicine.getUnitPrice() * item.getQuantity());
-            double lineGst = round2(lineSub * (medEntity.getGstPercent() / 100.0));
-            subtotal = round2(subtotal + lineSub);
-            totalGst = round2(totalGst + lineGst);
-            totalUnits += item.getQuantity();
+            List<BatchAllocation> allocations = allocateBatchAllocations(medicine, item.getQuantity(), item.getBatchNumber());
+            String allocatedBatch = allocations.stream().map(BatchAllocation::batchNumber).reduce((a, b) -> a + "," + b).orElse("");
+            BigDecimal unitPriceBd = BigDecimal.valueOf(medicine.getUnitPrice()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal gstPctBd = BigDecimal.valueOf(medEntity.getGstPercent()).setScale(2, RoundingMode.HALF_UP);
 
+            for (BatchAllocation alloc : allocations) {
+                BigDecimal allocSub = unitPriceBd.multiply(BigDecimal.valueOf(alloc.quantity())).setScale(2, RoundingMode.HALF_UP);
+                BigDecimal allocGst = allocSub.multiply(gstPctBd)
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                subtotalBd = subtotalBd.add(allocSub);
+                totalGstBd = totalGstBd.add(allocGst);
+
+                BigDecimal unitCost = resolveBatchUnitCost(alloc.batchNumber());
+                lineEntities.add(new InvoiceItemEntity(
+                        medicine.getId(),
+                        medicine.getName(),
+                        medEntity.getCategory(),
+                        alloc.batchNumber(),
+                        alloc.quantity(),
+                        unitPriceBd,
+                        gstPctBd,
+                        BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
+                        allocSub,
+                        allocGst,
+                        unitCost,
+                        unitCost == null
+                ));
+            }
+
+            totalUnits += item.getQuantity();
             if (firstMedId == null) {
                 firstMedId = medicine.getId();
                 firstBatch = allocatedBatch;
@@ -1170,7 +1298,7 @@ public class PharmacyWebService {
             summaryParts.add(medicine.getName() + " x " + item.getQuantity() + " [" + allocatedBatch + "]");
         }
 
-        double grandTotal = round2(subtotal + totalGst);
+        BigDecimal grandTotalBd = subtotalBd.add(totalGstBd).setScale(2, RoundingMode.HALF_UP);
         String displayName = summaryParts.size() == 1
                 ? summaryParts.get(0).replaceAll("\\s*\\[.*]$", "").replaceAll("\\s+x\\s+\\d+$", "")
                 : "Cart (" + summaryParts.size() + " items)";
@@ -1180,24 +1308,125 @@ public class PharmacyWebService {
 
         String invoiceId = "INV-" + (1000 + invoiceRepository.count() + 1);
         String ts = LocalDateTime.now().format(TS_FORMAT);
-        InvoiceEntity entity = new InvoiceEntity(invoiceId, displayName, totalUnits, grandTotal, ts);
+        InvoiceEntity entity = new InvoiceEntity(invoiceId, displayName, totalUnits, grandTotalBd.doubleValue(), ts);
         entity.setMedicineId(firstMedId);
         entity.setBatchNumber(firstBatch);
-        entity.setSubtotalAmount(subtotal);
-        entity.setGstAmount(totalGst);
+        entity.setSubtotalAmount(subtotalBd.doubleValue());
+        entity.setGstAmount(totalGstBd.doubleValue());
         entity.setPaymentMethod(paymentMethod);
         entity.setStatus("PAID");
         entity.setPrescriptionReference(req.getPrescriptionReference() != null ? req.getPrescriptionReference().trim() : null);
         entity.setBilledBy(currentUsername());
         entity.setItemsSummary(String.join("; ", summaryParts));
+        for (InvoiceItemEntity lineEntity : lineEntities) {
+            entity.addItem(lineEntity);
+        }
 
         InvoiceEntity saved = invoiceRepository.save(entity);
         recordAuditAction("INVOICE_CREATED", "INVOICE", saved.getInvoiceId(),
-                "Cart POS bill (" + paymentMethod + "): " + saved.getItemsSummary() + " | Total: Rs " + grandTotal);
+                "Cart POS bill (" + paymentMethod + "): " + saved.getItemsSummary() + " | Total: Rs " + grandTotalBd.doubleValue());
         return toInvoiceDetailMap(saved);
     }
 
-    private String allocateBatchStock(Medicine medicine, int requestedQty, String preferredBatch) {
+    private BigDecimal resolveBatchUnitCost(String batchNumber) {
+        if (batchNumber == null || batchNumber.isBlank()) {
+            return null;
+        }
+        List<PurchaseLogEntity> approvedReceipts = purchaseLogRepository
+                .findByBatchNumberIgnoreCaseAndApprovalStatusIgnoreCase(batchNumber.trim(), "APPROVED");
+        BigDecimal totalCost = BigDecimal.ZERO;
+        long totalQty = 0;
+        for (PurchaseLogEntity p : approvedReceipts) {
+            if (p.getQuantity() > 0 && p.getUnitCost() > 0.0) {
+                totalCost = totalCost.add(
+                        BigDecimal.valueOf(p.getUnitCost()).multiply(BigDecimal.valueOf(p.getQuantity()))
+                );
+                totalQty += p.getQuantity();
+            }
+        }
+        if (totalQty <= 0) {
+            return null;
+        }
+        return totalCost.divide(BigDecimal.valueOf(totalQty), 4, RoundingMode.HALF_UP);
+    }
+
+    private PurchaseLogEntity buildSeedPurchase(
+            String purchaseId,
+            String supplierId,
+            String supplierName,
+            String medicineId,
+            String medicineName,
+            String batchNumber,
+            int quantity,
+            double unitCost,
+            String expiryDate,
+            String ts
+    ) {
+        PurchaseLogEntity log = new PurchaseLogEntity(
+                purchaseId, supplierId, supplierName, medicineId, medicineName, batchNumber, quantity, expiryDate, ts
+        );
+        log.setUnitCost(unitCost);
+        log.setApprovalStatus("APPROVED");
+        log.setRecordedBy("pharmacist");
+        log.setApprovedBy("admin");
+        return log;
+    }
+
+    private void backfillSeedBatchPurchaseLogsIfMissing() {
+        record SeedCostSpec(String batchNumber, String medicineId, String medicineName,
+                            String supplierId, String supplierName, int defaultQty, double unitCost) {
+        }
+        List<SeedCostSpec> specs = List.of(
+                new SeedCostSpec("B2026-A", "M101", "Paracetamol 500mg", "S101", "Apex Pharma Dist", 150, 10.50),
+                new SeedCostSpec("B2025-X", "M101", "Paracetamol 500mg", "S101", "Apex Pharma Dist", 50, 10.50),
+                new SeedCostSpec("B2026-B", "M102", "Amoxicillin 250mg", "S102", "Med Life Logistics", 200, 31.50),
+                new SeedCostSpec("B2024-EXP", "M103", "Cetirizine 10mg", "S102", "Med Life Logistics", 30, 8.40),
+                new SeedCostSpec("B2026-M", "M104", "Morphine Sulfate 10mg", "S101", "Apex Pharma Dist", 80, 84.00)
+        );
+        String ts = LocalDateTime.now().minusDays(2).format(TS_FORMAT);
+        for (SeedCostSpec spec : specs) {
+            Optional<BatchEntity> batchOpt = batchRepository.findByBatchNumberIgnoreCase(spec.batchNumber());
+            if (batchOpt.isEmpty()) {
+                continue;
+            }
+            if (resolveBatchUnitCost(spec.batchNumber()) != null) {
+                continue;
+            }
+            String purId = "PUR-" + (1000 + purchaseLogRepository.count() + 1);
+            while (purchaseLogRepository.existsById(purId)) {
+                purId = "PUR-" + (1000 + purchaseLogRepository.count() + 2);
+            }
+            BatchEntity batch = batchOpt.get();
+            int qty = Math.max(batch.getQuantity(), spec.defaultQty());
+            purchaseLogRepository.save(buildSeedPurchase(
+                    purId, spec.supplierId(), spec.supplierName(), spec.medicineId(), spec.medicineName(),
+                    batch.getBatchNumber(), qty, spec.unitCost(), batch.getExpiryDate().toString(), ts
+            ));
+        }
+    }
+
+    private BigDecimal resolveLegacyInvoiceBatchCost(String batchNumber) {
+        if (batchNumber == null || batchNumber.isBlank()) {
+            return null;
+        }
+        String[] parts = batchNumber.split(",");
+        BigDecimal sum = BigDecimal.ZERO;
+        int count = 0;
+        for (String part : parts) {
+            BigDecimal cost = resolveBatchUnitCost(part.trim());
+            if (cost == null) {
+                return null;
+            }
+            sum = sum.add(cost);
+            count++;
+        }
+        if (count == 0) {
+            return null;
+        }
+        return sum.divide(BigDecimal.valueOf(count), 4, RoundingMode.HALF_UP);
+    }
+
+    private List<BatchAllocation> allocateBatchAllocations(Medicine medicine, int requestedQty, String preferredBatch) {
         if (preferredBatch != null && !preferredBatch.trim().isEmpty()) {
             BatchEntity targetBatch = batchRepository.findByBatchNumberIgnoreCase(preferredBatch.trim())
                     .orElseThrow(() -> new ResourceNotFoundException("Batch", preferredBatch));
@@ -1210,7 +1439,7 @@ public class PharmacyWebService {
             }
             targetBatch.setQuantity(targetBatch.getQuantity() - requestedQty);
             batchRepository.save(targetBatch);
-            return targetBatch.getBatchNumber();
+            return List.of(new BatchAllocation(targetBatch.getBatchNumber(), requestedQty));
         }
 
         List<BatchEntity> medBatches = batchRepository.findByMedicineIdIgnoreCase(medicine.getId());
@@ -1233,45 +1462,152 @@ public class PharmacyWebService {
 
         int remaining = requestedQty;
         List<BatchEntity> updated = new ArrayList<>();
-        StringBuilder batchSummary = new StringBuilder();
+        List<BatchAllocation> allocations = new ArrayList<>();
         for (BatchEntity b : eligibleBatches) {
             int take = Math.min(b.getQuantity(), remaining);
             b.setQuantity(b.getQuantity() - take);
             updated.add(b);
-            if (!batchSummary.isEmpty()) {
-                batchSummary.append(",");
-            }
-            batchSummary.append(b.getBatchNumber());
+            allocations.add(new BatchAllocation(b.getBatchNumber(), take));
             remaining -= take;
             if (remaining == 0) {
                 break;
             }
         }
         batchRepository.saveAll(updated);
-        return batchSummary.toString();
+        return allocations;
     }
 
     @Transactional
     public Map<String, Object> cancelOrRefundInvoice(String invoiceId, String targetStatus, String reason) {
         InvoiceEntity entity = invoiceRepository.findByInvoiceIdIgnoreCase(invoiceId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice", invoiceId));
-        if (!"PAID".equalsIgnoreCase(entity.getStatus())) {
+        if (!"PAID".equalsIgnoreCase(entity.getStatus())
+                && !"PARTIALLY_REFUNDED".equalsIgnoreCase(entity.getStatus())) {
             throw new BusinessRuleException("Invoice '" + entity.getInvoiceId() + "' is already " + entity.getStatus() + ".");
         }
         entity.setStatus(targetStatus);
-        InvoiceEntity saved = invoiceRepository.save(entity);
+        entity.setRefundedAmount(entity.getTotalAmount());
 
-        if (entity.getBatchNumber() != null && !entity.getBatchNumber().contains(",")) {
-            batchRepository.findByBatchNumberIgnoreCase(entity.getBatchNumber()).ifPresent(batch -> {
-                batch.setQuantity(batch.getQuantity() + entity.getQuantity());
-                batchRepository.save(batch);
-            });
+        if (!entity.getItems().isEmpty()) {
+            int totalReturned = 0;
+            for (InvoiceItemEntity item : entity.getItems()) {
+                int unreturned = item.getNetSoldQuantity();
+                if (unreturned > 0) {
+                    batchRepository.findByBatchNumberIgnoreCase(item.getBatchNumber()).ifPresent(batch -> {
+                        batch.setQuantity(batch.getQuantity() + unreturned);
+                        batchRepository.save(batch);
+                    });
+                    item.setReturnedQuantity(item.getQuantity());
+                }
+                item.setRefundedSubtotal(item.getNetSubtotal());
+                totalReturned += item.getQuantity();
+            }
+            entity.setReturnedQuantity(totalReturned);
+        } else {
+            int unreturned = Math.max(0, entity.getQuantity() - entity.getReturnedQuantity());
+            if (unreturned > 0 && entity.getBatchNumber() != null && !entity.getBatchNumber().contains(",")) {
+                batchRepository.findByBatchNumberIgnoreCase(entity.getBatchNumber()).ifPresent(batch -> {
+                    batch.setQuantity(batch.getQuantity() + unreturned);
+                    batchRepository.save(batch);
+                });
+            }
+            entity.setReturnedQuantity(entity.getQuantity());
         }
 
+        InvoiceEntity saved = invoiceRepository.save(entity);
         recordAuditAction("INVOICE_" + targetStatus, "INVOICE", saved.getInvoiceId(),
                 targetStatus + " invoice (Rs " + saved.getTotalAmount() + ") - "
                         + (reason == null || reason.isBlank() ? "Authorized by Admin" : reason.trim()));
         return toInvoiceDetailMap(saved);
+    }
+
+    @Transactional
+    public Map<String, Object> partialRefundInvoice(String invoiceId, PartialRefundRequest req) {
+        InvoiceEntity entity = invoiceRepository.findByInvoiceIdIgnoreCase(invoiceId.trim())
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice", invoiceId));
+        if (!"PAID".equalsIgnoreCase(entity.getStatus())
+                && !"PARTIALLY_REFUNDED".equalsIgnoreCase(entity.getStatus())) {
+            throw new BusinessRuleException("Invoice '" + entity.getInvoiceId() + "' is already " + entity.getStatus() + ".");
+        }
+        if (entity.getItems().isEmpty()) {
+            throw new BusinessRuleException("Partial item refund is not supported for legacy invoices without item breakdown.");
+        }
+
+        BigDecimal totalRefundedGross = BigDecimal.ZERO;
+        int returnedQtyDelta = 0;
+
+        for (PartialRefundRequest.ReturnLine line : req.getItems()) {
+            InvoiceItemEntity target = findMatchingInvoiceItem(entity, line);
+            int availableToReturn = target.getNetSoldQuantity();
+            if (line.getReturnQuantity() > availableToReturn) {
+                throw new BusinessRuleException(
+                        "Cannot return " + line.getReturnQuantity() + " units of '" + target.getMedicineName()
+                                + "': only " + availableToReturn + " unit(s) remain unreturned.");
+            }
+
+            BigDecimal origQtyBd = BigDecimal.valueOf(target.getQuantity());
+            BigDecimal retQtyBd = BigDecimal.valueOf(line.getReturnQuantity());
+            BigDecimal refundNet = target.getNetSubtotal()
+                    .multiply(retQtyBd)
+                    .divide(origQtyBd, 2, RoundingMode.HALF_UP);
+            BigDecimal refundGst = target.getGstAmount()
+                    .multiply(retQtyBd)
+                    .divide(origQtyBd, 2, RoundingMode.HALF_UP);
+
+            BigDecimal remainingSub = target.getNetSubtotal().subtract(target.getRefundedSubtotal());
+            if (refundNet.compareTo(remainingSub) > 0) {
+                refundNet = remainingSub;
+            }
+
+            target.setRefundedSubtotal(target.getRefundedSubtotal().add(refundNet).setScale(2, RoundingMode.HALF_UP));
+
+            if (req.isRestockReturned()) {
+                batchRepository.findByBatchNumberIgnoreCase(target.getBatchNumber()).ifPresent(batch -> {
+                    batch.setQuantity(batch.getQuantity() + line.getReturnQuantity());
+                    batchRepository.save(batch);
+                });
+                target.setReturnedQuantity(target.getReturnedQuantity() + line.getReturnQuantity());
+                returnedQtyDelta += line.getReturnQuantity();
+            }
+
+            totalRefundedGross = totalRefundedGross.add(refundNet).add(refundGst);
+        }
+
+        entity.setRefundedAmount(
+                BigDecimal.valueOf(entity.getRefundedAmount())
+                        .add(totalRefundedGross)
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .doubleValue()
+        );
+        entity.setReturnedQuantity(entity.getReturnedQuantity() + returnedQtyDelta);
+
+        boolean allReturnedOrRefunded = entity.getItems().stream()
+                .allMatch(i -> i.getNetSoldQuantity() == 0
+                        || i.getRefundedSubtotal().compareTo(i.getNetSubtotal()) >= 0);
+        entity.setStatus(allReturnedOrRefunded ? "REFUNDED" : "PARTIALLY_REFUNDED");
+
+        InvoiceEntity saved = invoiceRepository.save(entity);
+        recordAuditAction("INVOICE_PARTIAL_REFUND", "INVOICE", saved.getInvoiceId(),
+                "Partial refund Rs " + totalRefundedGross + " (returnedQty=" + returnedQtyDelta
+                        + ", restocked=" + req.isRestockReturned() + ") - "
+                        + (req.getReason() == null || req.getReason().isBlank() ? "Authorized by Admin" : req.getReason().trim()));
+        return toInvoiceDetailMap(saved);
+    }
+
+    private InvoiceItemEntity findMatchingInvoiceItem(InvoiceEntity entity, PartialRefundRequest.ReturnLine line) {
+        if (line.getItemId() != null) {
+            return entity.getItems().stream()
+                    .filter(i -> Objects.equals(i.getId(), line.getItemId()))
+                    .findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("InvoiceItem", String.valueOf(line.getItemId())));
+        }
+        return entity.getItems().stream()
+                .filter(i -> (line.getMedicineId() == null || i.getMedicineId().equalsIgnoreCase(line.getMedicineId().trim()))
+                        && (line.getBatchNumber() == null || i.getBatchNumber().equalsIgnoreCase(line.getBatchNumber().trim()))
+                        && i.getNetSoldQuantity() > 0)
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("InvoiceItem",
+                        (line.getMedicineId() != null ? line.getMedicineId() : "") + "/" + (line.getBatchNumber() != null ? line.getBatchNumber() : "")));
     }
 
     public List<Invoice> getAllInvoices() {
@@ -1527,16 +1863,29 @@ public class PharmacyWebService {
     }
 
     public Map<String, Object> getSalesAndInventoryReport() {
+        return getSalesAndInventoryReport(null, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> getSalesAndInventoryReport(
+            String startDate,
+            String endDate,
+            String categoryFilter,
+            String medicineIdFilter
+    ) {
         List<MedicineEntity> allMedicines = medicineRepository.findAll();
         List<BatchEntity> allBatches = batchRepository.findAll();
         List<InvoiceEntity> allInvoices = invoiceRepository.findAll();
         List<PurchaseLogEntity> allPurchases = purchaseLogRepository.findAll();
 
         Map<String, String> categoryByMedId = new HashMap<>();
+        Map<String, String> nameByMedId = new HashMap<>();
         Map<String, Double> priceByMedId = new HashMap<>();
         for (MedicineEntity m : allMedicines) {
-            categoryByMedId.put(m.getId().toUpperCase(Locale.ROOT), m.getCategory());
-            priceByMedId.put(m.getId().toUpperCase(Locale.ROOT), m.getUnitPrice());
+            String key = m.getId().toUpperCase(Locale.ROOT);
+            categoryByMedId.put(key, m.getCategory());
+            nameByMedId.put(key, m.getName());
+            priceByMedId.put(key, m.getUnitPrice());
         }
 
         Map<String, Integer> categoryStock = new TreeMap<>();
@@ -1569,19 +1918,169 @@ public class PharmacyWebService {
             }
         }
 
-        List<InvoiceEntity> paidInvoices = allInvoices.stream()
-                .filter(inv -> "PAID".equalsIgnoreCase(inv.getStatus()))
-                .toList();
-        List<InvoiceEntity> voidedInvoices = allInvoices.stream()
-                .filter(inv -> !"PAID".equalsIgnoreCase(inv.getStatus()))
+        String normStart = (startDate != null && !startDate.isBlank()) ? startDate.trim() : null;
+        String normEnd = (endDate != null && !endDate.isBlank()) ? endDate.trim() : null;
+        String normCat = (categoryFilter != null && !categoryFilter.isBlank() && !"ALL".equalsIgnoreCase(categoryFilter.trim()))
+                ? categoryFilter.trim() : null;
+        String normMed = (medicineIdFilter != null && !medicineIdFilter.isBlank() && !"ALL".equalsIgnoreCase(medicineIdFilter.trim()))
+                ? medicineIdFilter.trim() : null;
+
+        List<InvoiceEntity> dateFilteredInvoices = allInvoices.stream()
+                .filter(inv -> {
+                    String invDate = extractDatePart(inv.getTimestamp());
+                    if (normStart != null && (invDate == null || invDate.compareTo(normStart) < 0)) {
+                        return false;
+                    }
+                    if (normEnd != null && (invDate == null || invDate.compareTo(normEnd) > 0)) {
+                        return false;
+                    }
+                    return true;
+                })
                 .toList();
 
-        double totalRevenue = round2(paidInvoices.stream().mapToDouble(InvoiceEntity::getTotalAmount).sum());
-        double totalSubtotalRevenue = round2(paidInvoices.stream()
-                .mapToDouble(InvoiceEntity::getSubtotalAmount)
-                .sum());
-        double totalGstCollected = round2(paidInvoices.stream().mapToDouble(InvoiceEntity::getGstAmount).sum());
-        double cancelledOrRefundedTotal = round2(voidedInvoices.stream().mapToDouble(InvoiceEntity::getTotalAmount).sum());
+        List<InvoiceEntity> settledInvoices = dateFilteredInvoices.stream()
+                .filter(inv -> "PAID".equalsIgnoreCase(inv.getStatus())
+                        || "PARTIALLY_REFUNDED".equalsIgnoreCase(inv.getStatus()))
+                .toList();
+        List<InvoiceEntity> voidedInvoices = dateFilteredInvoices.stream()
+                .filter(inv -> "CANCELLED".equalsIgnoreCase(inv.getStatus())
+                        || "REFUNDED".equalsIgnoreCase(inv.getStatus()))
+                .toList();
+
+        BigDecimal totalNetSalesBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalCogsBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalGstBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal totalGrossRevenueBd = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        long missingCostRecordsCount = 0;
+
+        Map<String, ProfitAccumulator> byMedicine = new TreeMap<>();
+        Map<String, ProfitAccumulator> byCategory = new TreeMap<>();
+        Map<String, ProfitAccumulator> byDay = new TreeMap<>();
+        Map<String, ProfitAccumulator> byMonth = new TreeMap<>();
+
+        Map<String, Double> paymentBreakdown = new LinkedHashMap<>();
+
+        for (InvoiceEntity inv : settledInvoices) {
+            String invDate = extractDatePart(inv.getTimestamp());
+            String invMonth = (invDate != null && invDate.length() >= 7) ? invDate.substring(0, 7) : "Unknown";
+            String dayKey = invDate != null ? invDate : "Unknown";
+
+            if (!inv.getItems().isEmpty()) {
+                BigDecimal invIncludedGross = BigDecimal.ZERO;
+                for (InvoiceItemEntity item : inv.getItems()) {
+                    if (normCat != null && !normCat.equalsIgnoreCase(item.getCategory())) {
+                        continue;
+                    }
+                    if (normMed != null && !normMed.equalsIgnoreCase(item.getMedicineId())) {
+                        continue;
+                    }
+                    int netQty = item.getNetSoldQuantity();
+                    BigDecimal netRev = item.getNetSubtotal()
+                            .subtract(item.getRefundedSubtotal())
+                            .max(BigDecimal.ZERO)
+                            .setScale(2, RoundingMode.HALF_UP);
+
+                    BigDecimal netGst;
+                    if (item.getNetSubtotal().compareTo(BigDecimal.ZERO) > 0) {
+                        netGst = item.getGstAmount()
+                                .multiply(netRev)
+                                .divide(item.getNetSubtotal(), 2, RoundingMode.HALF_UP);
+                    } else {
+                        netGst = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+                    }
+
+                    BigDecimal itemCogs;
+                    boolean costMissing = item.isCostMissing();
+                    if (costMissing) {
+                        missingCostRecordsCount++;
+                        itemCogs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+                    } else {
+                        itemCogs = item.getUnitCostAtSale()
+                                .multiply(BigDecimal.valueOf(netQty))
+                                .setScale(2, RoundingMode.HALF_UP);
+                    }
+
+                    totalNetSalesBd = totalNetSalesBd.add(netRev);
+                    totalCogsBd = totalCogsBd.add(itemCogs);
+                    totalGstBd = totalGstBd.add(netGst);
+                    invIncludedGross = invIncludedGross.add(netRev).add(netGst);
+
+                    String medKey = item.getMedicineId().toUpperCase(Locale.ROOT);
+                    byMedicine.computeIfAbsent(medKey,
+                                    k -> new ProfitAccumulator(item.getMedicineId(), item.getMedicineName(), item.getCategory()))
+                            .add(netQty, netRev, itemCogs, costMissing);
+                    byCategory.computeIfAbsent(item.getCategory(),
+                                    k -> new ProfitAccumulator(null, item.getCategory(), item.getCategory()))
+                            .add(netQty, netRev, itemCogs, costMissing);
+                    byDay.computeIfAbsent(dayKey, k -> new ProfitAccumulator(null, dayKey, null))
+                            .add(netQty, netRev, itemCogs, costMissing);
+                    byMonth.computeIfAbsent(invMonth, k -> new ProfitAccumulator(null, invMonth, null))
+                            .add(netQty, netRev, itemCogs, costMissing);
+                }
+                if (invIncludedGross.compareTo(BigDecimal.ZERO) > 0) {
+                    totalGrossRevenueBd = totalGrossRevenueBd.add(invIncludedGross);
+                    String method = inv.getPaymentMethod() != null ? inv.getPaymentMethod() : "CASH";
+                    paymentBreakdown.merge(method, invIncludedGross.setScale(2, RoundingMode.HALF_UP).doubleValue(),
+                            (a, b) -> round2(a + b));
+                }
+            } else {
+                String medId = inv.getMedicineId() != null ? inv.getMedicineId() : "UNKNOWN";
+                String medKey = medId.toUpperCase(Locale.ROOT);
+                String cat = categoryByMedId.getOrDefault(medKey, "Uncategorized");
+                String medName = nameByMedId.getOrDefault(medKey, inv.getMedicineName());
+                if (normCat != null && !normCat.equalsIgnoreCase(cat)) {
+                    continue;
+                }
+                if (normMed != null && !normMed.equalsIgnoreCase(medId)) {
+                    continue;
+                }
+
+                int netQty = Math.max(0, inv.getQuantity() - inv.getReturnedQuantity());
+                BigDecimal netRev = BigDecimal.valueOf(inv.getSubtotalAmount())
+                        .subtract(BigDecimal.valueOf(inv.getRefundedAmount()))
+                        .max(BigDecimal.ZERO)
+                        .setScale(2, RoundingMode.HALF_UP);
+                BigDecimal netGst = BigDecimal.valueOf(inv.getGstAmount()).setScale(2, RoundingMode.HALF_UP);
+
+                BigDecimal unitCost = resolveLegacyInvoiceBatchCost(inv.getBatchNumber());
+                boolean costMissing = (unitCost == null);
+                BigDecimal itemCogs;
+                if (costMissing) {
+                    missingCostRecordsCount++;
+                    itemCogs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+                } else {
+                    itemCogs = unitCost.multiply(BigDecimal.valueOf(netQty)).setScale(2, RoundingMode.HALF_UP);
+                }
+
+                totalNetSalesBd = totalNetSalesBd.add(netRev);
+                totalCogsBd = totalCogsBd.add(itemCogs);
+                totalGstBd = totalGstBd.add(netGst);
+                BigDecimal grossLine = netRev.add(netGst);
+                totalGrossRevenueBd = totalGrossRevenueBd.add(grossLine);
+
+                String method = inv.getPaymentMethod() != null ? inv.getPaymentMethod() : "CASH";
+                paymentBreakdown.merge(method, grossLine.setScale(2, RoundingMode.HALF_UP).doubleValue(),
+                        (a, b) -> round2(a + b));
+
+                byMedicine.computeIfAbsent(medKey, k -> new ProfitAccumulator(medId, medName, cat))
+                        .add(netQty, netRev, itemCogs, costMissing);
+                byCategory.computeIfAbsent(cat, k -> new ProfitAccumulator(null, cat, cat))
+                        .add(netQty, netRev, itemCogs, costMissing);
+                byDay.computeIfAbsent(dayKey, k -> new ProfitAccumulator(null, dayKey, null))
+                        .add(netQty, netRev, itemCogs, costMissing);
+                byMonth.computeIfAbsent(invMonth, k -> new ProfitAccumulator(null, invMonth, null))
+                        .add(netQty, netRev, itemCogs, costMissing);
+            }
+        }
+
+        BigDecimal grossProfitBd = totalNetSalesBd.subtract(totalCogsBd).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal grossMarginPctBd = computeMarginPercentage(grossProfitBd, totalNetSalesBd);
+
+        double cancelledOrRefundedTotal = round2(voidedInvoices.stream()
+                .mapToDouble(InvoiceEntity::getTotalAmount).sum()
+                + settledInvoices.stream()
+                .filter(inv -> "PARTIALLY_REFUNDED".equalsIgnoreCase(inv.getStatus()))
+                .mapToDouble(InvoiceEntity::getRefundedAmount).sum());
 
         List<PurchaseLogEntity> approvedPurchases = allPurchases.stream()
                 .filter(p -> "APPROVED".equalsIgnoreCase(p.getApprovalStatus()))
@@ -1592,25 +2091,49 @@ public class PharmacyWebService {
         long rejectedPurchasesCount = allPurchases.stream()
                 .filter(p -> "REJECTED".equalsIgnoreCase(p.getApprovalStatus()))
                 .count();
-        double totalPurchaseSpend = round2(approvedPurchases.stream()
-                .mapToDouble(p -> round2(p.getQuantity() * p.getUnitCost()))
-                .sum());
+        BigDecimal totalPurchaseSpendBd = approvedPurchases.stream()
+                .map(p -> BigDecimal.valueOf(p.getUnitCost())
+                        .multiply(BigDecimal.valueOf(p.getQuantity()))
+                        .setScale(2, RoundingMode.HALF_UP))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
 
-        Map<String, Double> paymentBreakdown = new LinkedHashMap<>();
-        for (InvoiceEntity inv : paidInvoices) {
-            String method = inv.getPaymentMethod() != null ? inv.getPaymentMethod() : "CASH";
-            paymentBreakdown.merge(method, round2(inv.getTotalAmount()), (a, b) -> round2(a + b));
-        }
+        List<Map<String, Object>> medicineProfitList = byMedicine.values().stream()
+                .sorted(Comparator.comparing(ProfitAccumulator::getGrossProfit).reversed())
+                .map(ProfitAccumulator::toMedicineMap)
+                .toList();
+        List<Map<String, Object>> categoryProfitList = byCategory.values().stream()
+                .sorted(Comparator.comparing(ProfitAccumulator::getGrossProfit).reversed())
+                .map(ProfitAccumulator::toCategoryMap)
+                .toList();
+        List<Map<String, Object>> dailyProfitList = byDay.values().stream()
+                .map(a -> a.toPeriodMap("date"))
+                .toList();
+        List<Map<String, Object>> monthlyProfitList = byMonth.values().stream()
+                .map(a -> a.toPeriodMap("month"))
+                .toList();
 
         Map<String, Object> report = new LinkedHashMap<>();
-        report.put("totalRevenue", totalRevenue);
-        report.put("totalSubtotalRevenue", totalSubtotalRevenue);
-        report.put("totalGstCollected", totalGstCollected);
+        // Required Gross Profit & COGS fields (BigDecimal)
+        report.put("totalNetSales", totalNetSalesBd.setScale(2, RoundingMode.HALF_UP));
+        report.put("totalCOGS", totalCogsBd.setScale(2, RoundingMode.HALF_UP));
+        report.put("grossProfit", grossProfitBd);
+        report.put("grossMarginPercentage", grossMarginPctBd);
+        report.put("totalGstCollected", totalGstBd.setScale(2, RoundingMode.HALF_UP));
+        report.put("totalPurchaseSpend", totalPurchaseSpendBd);
+        report.put("stockValuation", BigDecimal.valueOf(stockValuation).setScale(2, RoundingMode.HALF_UP));
+        report.put("categoryProfit", categoryProfitList);
+        report.put("medicineProfit", medicineProfitList);
+        report.put("dailyProfit", dailyProfitList);
+        report.put("monthlyProfit", monthlyProfitList);
+        report.put("missingCostRecordsCount", missingCostRecordsCount);
+
+        // Existing backward-compatible fields
+        report.put("totalRevenue", totalGrossRevenueBd.setScale(2, RoundingMode.HALF_UP).doubleValue());
+        report.put("totalSubtotalRevenue", totalNetSalesBd.setScale(2, RoundingMode.HALF_UP).doubleValue());
         report.put("cancelledOrRefundedTotal", cancelledOrRefundedTotal);
-        report.put("totalPurchaseSpend", totalPurchaseSpend);
-        report.put("stockValuation", round2(stockValuation));
-        report.put("totalInvoices", allInvoices.size());
-        report.put("paidInvoicesCount", paidInvoices.size());
+        report.put("totalInvoices", dateFilteredInvoices.size());
+        report.put("paidInvoicesCount", settledInvoices.size());
         report.put("cancelledOrRefundedCount", voidedInvoices.size());
         report.put("totalPurchases", allPurchases.size());
         report.put("approvedPurchasesCount", approvedPurchases.size());
@@ -1626,7 +2149,11 @@ public class PharmacyWebService {
         report.put("categoryStock", categoryStock);
         report.put("categoryValuation", categoryValuation);
         report.put("paymentMethodBreakdown", paymentBreakdown);
-        report.put("recentInvoices", allInvoices.stream()
+        report.put("availableCategories", allMedicines.stream().map(MedicineEntity::getCategory).distinct().sorted().toList());
+        report.put("availableMedicines", allMedicines.stream().filter(MedicineEntity::isActive)
+                .map(m -> Map.<String, Object>of("id", m.getId(), "name", m.getName(), "category", m.getCategory()))
+                .toList());
+        report.put("recentInvoices", dateFilteredInvoices.stream()
                 .sorted((a, b) -> b.getInvoiceId().compareTo(a.getInvoiceId()))
                 .map(this::toInvoiceDetailMap)
                 .toList());
@@ -1635,6 +2162,92 @@ public class PharmacyWebService {
                 .map(this::toPurchaseMap)
                 .toList());
         return report;
+    }
+
+    private String extractDatePart(String timestamp) {
+        if (timestamp == null || timestamp.length() < 10) {
+            return null;
+        }
+        return timestamp.substring(0, 10);
+    }
+
+    private static BigDecimal computeMarginPercentage(BigDecimal grossProfit, BigDecimal netSales) {
+        if (netSales == null || netSales.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        return grossProfit.multiply(BigDecimal.valueOf(100))
+                .divide(netSales, 2, RoundingMode.HALF_UP);
+    }
+
+    private static class ProfitAccumulator {
+        private final String id;
+        private final String label;
+        private final String category;
+        private int soldQuantity = 0;
+        private BigDecimal netSales = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        private BigDecimal cogs = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        private long missingCostCount = 0;
+
+        ProfitAccumulator(String id, String label, String category) {
+            this.id = id;
+            this.label = label;
+            this.category = category;
+        }
+
+        void add(int qty, BigDecimal rev, BigDecimal itemCogs, boolean costMissing) {
+            this.soldQuantity += qty;
+            this.netSales = this.netSales.add(rev).setScale(2, RoundingMode.HALF_UP);
+            this.cogs = this.cogs.add(itemCogs).setScale(2, RoundingMode.HALF_UP);
+            if (costMissing) {
+                this.missingCostCount++;
+            }
+        }
+
+        BigDecimal getGrossProfit() {
+            return netSales.subtract(cogs).setScale(2, RoundingMode.HALF_UP);
+        }
+
+        Map<String, Object> toMedicineMap() {
+            BigDecimal gp = getGrossProfit();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("medicineId", id);
+            m.put("medicineName", label);
+            m.put("category", category);
+            m.put("soldQuantity", soldQuantity);
+            m.put("netSales", netSales);
+            m.put("cogs", cogs);
+            m.put("grossProfit", gp);
+            m.put("grossMarginPercentage", computeMarginPercentage(gp, netSales));
+            m.put("missingCostCount", missingCostCount);
+            m.put("costMissing", missingCostCount > 0);
+            return m;
+        }
+
+        Map<String, Object> toCategoryMap() {
+            BigDecimal gp = getGrossProfit();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("category", label);
+            m.put("soldQuantity", soldQuantity);
+            m.put("netSales", netSales);
+            m.put("cogs", cogs);
+            m.put("grossProfit", gp);
+            m.put("grossMarginPercentage", computeMarginPercentage(gp, netSales));
+            m.put("missingCostCount", missingCostCount);
+            return m;
+        }
+
+        Map<String, Object> toPeriodMap(String periodKey) {
+            BigDecimal gp = getGrossProfit();
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put(periodKey, label);
+            m.put("soldQuantity", soldQuantity);
+            m.put("netSales", netSales);
+            m.put("cogs", cogs);
+            m.put("grossProfit", gp);
+            m.put("grossMarginPercentage", computeMarginPercentage(gp, netSales));
+            m.put("missingCostCount", missingCostCount);
+            return m;
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -1736,6 +2349,8 @@ public class PharmacyWebService {
         map.put("requiresPrescription", entity.isRequiresPrescription());
         map.put("active", entity.isActive());
         map.put("gstPercent", entity.getGstPercent());
+        map.put("profitPercentage", entity.getProfitPercentage());
+        map.put("latestPurchaseCost", resolveLatestMedicineUnitCost(entity.getId()));
         map.put("reorderLevel", entity.getReorderLevel());
         map.put("saleableStock", getSaleableStock(entity.getId()));
         return map;
@@ -1796,6 +2411,8 @@ public class PharmacyWebService {
         map.put("prescriptionReference", entity.getPrescriptionReference());
         map.put("billedBy", entity.getBilledBy());
         map.put("itemsSummary", entity.getItemsSummary());
+        map.put("refundedAmount", entity.getRefundedAmount());
+        map.put("returnedQuantity", entity.getReturnedQuantity());
         map.put("timestamp", entity.getTimestamp());
         return map;
     }
@@ -1810,6 +2427,7 @@ public class PharmacyWebService {
         map.put("batchNumber", entity.getBatchNumber());
         map.put("quantity", entity.getQuantity());
         map.put("unitCost", entity.getUnitCost());
+        map.put("profitPercentage", entity.getProfitPercentage());
         map.put("totalCost", round2(entity.getQuantity() * entity.getUnitCost()));
         map.put("expiryDate", entity.getExpiryDate());
         map.put("approvalStatus", entity.getApprovalStatus());
@@ -1855,6 +2473,7 @@ public class PharmacyWebService {
             itemMap.put("medicineName", item.getMedicineName());
             itemMap.put("orderedQuantity", item.getOrderedQuantity());
             itemMap.put("expectedUnitCost", item.getExpectedUnitCost());
+            itemMap.put("profitPercentage", item.getProfitPercentage());
             itemMap.put("received", item.isReceived());
             itemMap.put("batchNumber", item.getBatchNumber());
             itemMap.put("expiryDate", item.getExpiryDate());

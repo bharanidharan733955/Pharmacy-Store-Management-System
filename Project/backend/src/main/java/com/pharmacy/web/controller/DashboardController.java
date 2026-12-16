@@ -39,7 +39,11 @@ public class DashboardController {
 
     @GetMapping("/reports")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<java.util.Map<String, Object>> getReports() {
-        return ResponseEntity.ok(pharmacyWebService.getSalesAndInventoryReport());
+    public ResponseEntity<java.util.Map<String, Object>> getReports(
+            @RequestParam(name = "startDate", required = false) String startDate,
+            @RequestParam(name = "endDate", required = false) String endDate,
+            @RequestParam(name = "category", required = false) String category,
+            @RequestParam(name = "medicineId", required = false) String medicineId) {
+        return ResponseEntity.ok(pharmacyWebService.getSalesAndInventoryReport(startDate, endDate, category, medicineId));
     }
 }

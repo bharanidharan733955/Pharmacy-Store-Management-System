@@ -27,6 +27,8 @@ public class CreatePurchaseOrderRequest {
 
         private Double unitCost;
 
+        private Double profitPercentage;
+
         public String getMedicineId() {
             return medicineId;
         }
@@ -49,6 +51,14 @@ public class CreatePurchaseOrderRequest {
 
         public void setUnitCost(Double unitCost) {
             this.unitCost = unitCost;
+        }
+
+        public Double getProfitPercentage() {
+            return profitPercentage;
+        }
+
+        public void setProfitPercentage(Double profitPercentage) {
+            this.profitPercentage = profitPercentage;
         }
     }
 

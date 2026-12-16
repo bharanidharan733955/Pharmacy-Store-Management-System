@@ -33,6 +33,7 @@ export function MedicinesPage({ role }) {
     category: '',
     unitPrice: 10.0,
     gstPercent: 12.0,
+    profitPercentage: 25.0,
     reorderLevel: 20,
     requiresPrescription: false,
   });
@@ -119,6 +120,7 @@ export function MedicinesPage({ role }) {
         category: '',
         unitPrice: 10.0,
         gstPercent: 12.0,
+        profitPercentage: 25.0,
         reorderLevel: 20,
         requiresPrescription: false,
       });
@@ -137,6 +139,8 @@ export function MedicinesPage({ role }) {
       category: med.category,
       unitPrice: med.unitPrice,
       gstPercent: med.gstPercent ?? 12.0,
+      profitPercentage: med.profitPercentage ?? 25.0,
+      latestPurchaseCost: med.latestPurchaseCost ?? null,
       reorderLevel: med.reorderLevel ?? 20,
       requiresPrescription: !!med.requiresPrescription,
     });
@@ -353,6 +357,7 @@ export function MedicinesPage({ role }) {
                     <th className="px-4 py-3.5">Category</th>
                     <th className="px-4 py-3.5 text-right">Unit Price</th>
                     <th className="px-4 py-3.5 text-right">GST</th>
+                    {isAdmin && <th className="px-4 py-3.5 text-right">Profit %</th>}
                     <th className="px-4 py-3.5 text-right">Available</th>
                     <th className="px-4 py-3.5 w-36">Stock Level</th>
                     <th className="px-4 py-3.5 text-center">Rx Policy</th>
@@ -391,6 +396,11 @@ export function MedicinesPage({ role }) {
                         <td className="px-4 py-3.5 text-slate-600">{m.category}</td>
                         <td className="px-4 py-3.5 text-right font-semibold text-slate-900">₹{Number(m.unitPrice).toFixed(2)}</td>
                         <td className="px-4 py-3.5 text-right text-slate-600">{Number(m.gstPercent ?? 12).toFixed(0)}%</td>
+                        {isAdmin && (
+                          <td className="px-4 py-3.5 text-right font-semibold text-emerald-700" data-testid={`medicine-profit-${m.id}`}>
+                            {Number(m.profitPercentage ?? 25).toFixed(1)}%
+                          </td>
+                        )}
                         <td className="px-4 py-3.5 text-right">
                           <span
                             data-testid={`medicine-stock-${m.id}`}
@@ -602,7 +612,7 @@ export function MedicinesPage({ role }) {
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Unit Price (₹)</label>
                   <input
@@ -612,6 +622,18 @@ export function MedicinesPage({ role }) {
                     min="0"
                     value={form.unitPrice}
                     onChange={(e) => setForm({ ...form, unitPrice: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-semibold text-slate-700 block mb-1">Profit (%)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    data-testid="add-medicine-profit-input"
+                    value={form.profitPercentage}
+                    onChange={(e) => setForm({ ...form, profitPercentage: parseFloat(e.target.value) || 0 })}
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
                   />
                 </div>
@@ -700,7 +722,7 @@ export function MedicinesPage({ role }) {
                   className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className={`grid ${isAdmin ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2`}>
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">Unit Price (₹)</label>
                   <input
@@ -713,6 +735,28 @@ export function MedicinesPage({ role }) {
                     className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
                   />
                 </div>
+                {isAdmin && (
+                  <div>
+                    <label className="font-semibold text-slate-700 block mb-1">Profit (%)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      data-testid="edit-medicine-profit-input"
+                      value={editingMed.profitPercentage}
+                      onChange={(e) => {
+                        const pct = parseFloat(e.target.value) || 0;
+                        const cost = Number(editingMed.latestPurchaseCost || 0);
+                        setEditingMed({
+                          ...editingMed,
+                          profitPercentage: pct,
+                          ...(cost > 0 ? { unitPrice: Number((cost * (1 + pct / 100)).toFixed(2)) } : {}),
+                        });
+                      }}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="font-semibold text-slate-700 block mb-1">GST (%)</label>
                   <input
@@ -736,6 +780,11 @@ export function MedicinesPage({ role }) {
                   />
                 </div>
               </div>
+              {isAdmin && editingMed.latestPurchaseCost != null && editingMed.latestPurchaseCost > 0 && (
+                <div className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-medium">
+                  Latest Purchase Cost: ₹{Number(editingMed.latestPurchaseCost).toFixed(2)} &bull; {Number(editingMed.profitPercentage || 0).toFixed(1)}% profit &rarr; Retail ₹{Number(editingMed.unitPrice).toFixed(2)}
+                </div>
+              )}
               <div className="flex items-center gap-2 pt-1">
                 <input
                   type="checkbox"

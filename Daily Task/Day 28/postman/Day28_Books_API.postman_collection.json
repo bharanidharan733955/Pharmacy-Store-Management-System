@@ -1,0 +1,78 @@
+{
+  "info": {
+    "name": "Day 28 - Books In-Memory REST API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. List All Books",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8087/api/books"
+      }
+    },
+    {
+      "name": "2. Search Books (Query Params)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8087/api/books?author=Bloch&available=true"
+      }
+    },
+    {
+      "name": "3. Create Book (201 Created + Location)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Refactoring\",\n  \"author\": \"Martin Fowler\",\n  \"isbn\": \"978-0134757599\",\n  \"category\": \"Software Engineering\",\n  \"publishedYear\": 2018,\n  \"available\": true\n}"
+        },
+        "url": "http://localhost:8087/api/books"
+      }
+    },
+    {
+      "name": "4. Get Book by ID",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8087/api/books/1"
+      }
+    },
+    {
+      "name": "5. Update Book (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Clean Code (2nd Ed)\",\n  \"author\": \"Robert C. Martin\",\n  \"isbn\": \"978-0132350884\",\n  \"category\": \"Software Engineering\",\n  \"publishedYear\": 2008,\n  \"available\": true\n}"
+        },
+        "url": "http://localhost:8087/api/books/1"
+      }
+    },
+    {
+      "name": "6. Partial Update Book (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"available\": false\n}"
+        },
+        "url": "http://localhost:8087/api/books/1"
+      }
+    },
+    {
+      "name": "7. Delete Book (204 No Content)",
+      "request": {
+        "method": "DELETE",
+        "url": "http://localhost:8087/api/books/1"
+      }
+    }
+  ]
+}

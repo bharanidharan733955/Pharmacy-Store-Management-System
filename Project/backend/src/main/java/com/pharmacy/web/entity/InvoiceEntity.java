@@ -1,10 +1,15 @@
 package com.pharmacy.web.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(
@@ -57,6 +62,13 @@ public class InvoiceEntity {
 
     @Column(length = 2000)
     private String itemsSummary;
+
+    private Double refundedAmount = 0.0;
+
+    private Integer returnedQuantity = 0;
+
+    @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<InvoiceItemEntity> items = new ArrayList<>();
 
     protected InvoiceEntity() {
     }
@@ -161,5 +173,30 @@ public class InvoiceEntity {
 
     public void setItemsSummary(String itemsSummary) {
         this.itemsSummary = itemsSummary;
+    }
+
+    public double getRefundedAmount() {
+        return refundedAmount == null ? 0.0 : refundedAmount;
+    }
+
+    public void setRefundedAmount(double refundedAmount) {
+        this.refundedAmount = refundedAmount;
+    }
+
+    public int getReturnedQuantity() {
+        return returnedQuantity == null ? 0 : returnedQuantity;
+    }
+
+    public void setReturnedQuantity(int returnedQuantity) {
+        this.returnedQuantity = returnedQuantity;
+    }
+
+    public List<InvoiceItemEntity> getItems() {
+        return items;
+    }
+
+    public void addItem(InvoiceItemEntity item) {
+        items.add(item);
+        item.setInvoice(this);
     }
 }

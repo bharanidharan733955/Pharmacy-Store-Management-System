@@ -36,6 +36,8 @@ public class MedicineEntity {
 
     private Double gstPercent = 12.0;
 
+    private Double profitPercentage = 25.0;
+
     private Integer reorderLevel = 20;
 
     protected MedicineEntity() {
@@ -110,5 +112,13 @@ public class MedicineEntity {
 
     public void setReorderLevel(int reorderLevel) {
         this.reorderLevel = reorderLevel;
+    }
+
+    public double getProfitPercentage() {
+        return profitPercentage == null ? 25.0 : profitPercentage;
+    }
+
+    public void setProfitPercentage(double profitPercentage) {
+        this.profitPercentage = profitPercentage;
     }
 }

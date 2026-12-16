@@ -47,6 +47,8 @@ public class PurchaseLogEntity {
 
     private Double unitCost;
 
+    private Double profitPercentage;
+
     @Column(length = 30)
     private String approvalStatus;
 
@@ -118,6 +120,14 @@ public class PurchaseLogEntity {
 
     public void setUnitCost(double unitCost) {
         this.unitCost = unitCost;
+    }
+
+    public Double getProfitPercentage() {
+        return profitPercentage;
+    }
+
+    public void setProfitPercentage(Double profitPercentage) {
+        this.profitPercentage = profitPercentage;
     }
 
     public String getApprovalStatus() {

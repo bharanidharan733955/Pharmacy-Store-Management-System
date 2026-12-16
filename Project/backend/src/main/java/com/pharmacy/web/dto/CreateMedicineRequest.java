@@ -20,6 +20,8 @@ public class CreateMedicineRequest {
 
     private Double gstPercent;
 
+    private Double profitPercentage;
+
     private Integer reorderLevel;
 
     public CreateMedicineRequest() {
@@ -87,5 +89,13 @@ public class CreateMedicineRequest {
 
     public void setReorderLevel(Integer reorderLevel) {
         this.reorderLevel = reorderLevel;
+    }
+
+    public Double getProfitPercentage() {
+        return profitPercentage;
+    }
+
+    public void setProfitPercentage(Double profitPercentage) {
+        this.profitPercentage = profitPercentage;
     }
 }

@@ -3,6 +3,7 @@ package com.pharmacy.web.controller;
 import com.pharmacy.core.model.Invoice;
 import com.pharmacy.web.dto.CartInvoiceRequest;
 import com.pharmacy.web.dto.CreateInvoiceRequest;
+import com.pharmacy.web.dto.PartialRefundRequest;
 import com.pharmacy.web.service.PharmacyWebService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -77,5 +78,13 @@ public class InvoiceController {
             @PathVariable String id,
             @RequestParam(name = "reason", required = false) String reason) {
         return ResponseEntity.ok(pharmacyWebService.cancelOrRefundInvoice(id, "REFUNDED", reason));
+    }
+
+    @PostMapping("/{id}/partial-refund")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Map<String, Object>> partialRefundInvoice(
+            @PathVariable String id,
+            @Valid @RequestBody PartialRefundRequest request) {
+        return ResponseEntity.ok(pharmacyWebService.partialRefundInvoice(id, request));
     }
 }

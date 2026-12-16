@@ -42,7 +42,6 @@ export function PurchasesPage({ role }) {
     requestId: '',
     selectedMedicineId: '',
     quantity: 50,
-    unitCost: '',
     items: [],
   });
 
@@ -109,7 +108,6 @@ export function PurchasesPage({ role }) {
     const med = medicinesList.find((m) => m.id === orderForm.selectedMedicineId);
     if (!med) return;
     const qty = Math.max(1, parseInt(orderForm.quantity, 10) || 1);
-    const unitCost = orderForm.unitCost !== '' ? parseFloat(orderForm.unitCost) : undefined;
 
     setOrderForm((prev) => {
       const existingIdx = prev.items.findIndex((i) => i.medicineId === med.id);
@@ -127,7 +125,6 @@ export function PurchasesPage({ role }) {
             medicineId: med.id,
             medicineName: med.name,
             quantity: qty,
-            unitCost,
           },
         ],
       };
@@ -204,14 +201,12 @@ export function PurchasesPage({ role }) {
         ? orderForm.items.map((i) => ({
             medicineId: i.medicineId,
             quantity: i.quantity,
-            unitCost: i.unitCost,
           }))
         : orderForm.selectedMedicineId
           ? [
               {
                 medicineId: orderForm.selectedMedicineId,
                 quantity: Math.max(1, parseInt(orderForm.quantity, 10) || 1),
-                unitCost: orderForm.unitCost !== '' ? parseFloat(orderForm.unitCost) : undefined,
               },
             ]
           : [];
@@ -234,7 +229,7 @@ export function PurchasesPage({ role }) {
         message: `Purchase Order ${created.orderId} created (${created.totalItems} medicine item(s), Waiting receipt).`,
       });
       setShowOrderModal(false);
-      setOrderForm((prev) => ({ ...prev, requestId: '', items: [], quantity: 50, unitCost: '' }));
+      setOrderForm((prev) => ({ ...prev, requestId: '', items: [], quantity: 50 }));
       fetchAll();
     } catch (err) {
       addToast({ type: 'error', errorCode: err.errorCode, message: err.message });
@@ -1055,7 +1050,7 @@ export function PurchasesPage({ role }) {
                     ))}
                   </select>
                 </div>
-                <div className="grid grid-cols-3 gap-2 items-end">
+                <div className="grid grid-cols-2 gap-2 items-end">
                   <div>
                     <label className="font-semibold text-slate-700 block mb-1">Order Qty</label>
                     <input
@@ -1064,19 +1059,6 @@ export function PurchasesPage({ role }) {
                       data-testid="po-qty-input"
                       value={orderForm.quantity}
                       onChange={(e) => setOrderForm({ ...orderForm, quantity: parseInt(e.target.value, 10) || 1 })}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="font-semibold text-slate-700 block mb-1">Unit Cost (₹)</label>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      placeholder="Auto"
-                      data-testid="po-cost-input"
-                      value={orderForm.unitCost}
-                      onChange={(e) => setOrderForm({ ...orderForm, unitCost: e.target.value })}
                       className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg focus:outline-none"
                     />
                   </div>
@@ -1097,7 +1079,7 @@ export function PurchasesPage({ role }) {
                   {orderForm.items.map((item) => (
                     <div key={item.medicineId} className="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">
                       <span className="font-medium text-slate-800">
-                        {item.medicineName} ({item.medicineId}) × <strong>{item.quantity}</strong>
+                        {item.medicineName} ({item.medicineId}) &times; <strong>{item.quantity}</strong>
                       </span>
                       <button
                         type="button"

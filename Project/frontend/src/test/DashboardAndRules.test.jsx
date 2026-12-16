@@ -1232,4 +1232,159 @@ describe('Frontend Role Dashboards, Business Rules & Navigation Recovery Tests',
       });
     });
   });
+
+  it('Test 23: AuditLogsPage loads paginated audit logs and switches pages with Next/Previous controls', async () => {
+    localStorage.setItem('pharmacy_token', 'fake-admin-token');
+    localStorage.setItem('pharmacy_user', JSON.stringify({
+      username: 'admin',
+      role: 'ADMIN',
+      fullName: 'Dr. Alice Morgan',
+      permissions: ['STAFF_MANAGE'],
+    }));
+
+    vi.spyOn(api, 'getAdminDashboard').mockResolvedValue({
+      totalActiveMedicines: 5,
+      totalSuppliers: 2,
+      totalAvailableStock: 200,
+      lowStockMedicines: [],
+      expiringWithin30Days: [],
+      todaySalesRevenue: 0,
+      todayInvoiceCount: 0,
+      stockValuation: 1000,
+      pendingApprovalsCount: 0,
+      recentPurchases: [],
+      recentInvoices: [],
+    });
+
+    const pagedSpy = vi.spyOn(api, 'getAuditLogsPaged').mockImplementation(async (page, size) => ({
+      content: [
+        {
+          id: page === 0 ? 86 : 66,
+          username: 'admin',
+          role: 'ADMIN',
+          action: page === 0 ? 'USER_LOGIN' : 'PURCHASE_APPROVED',
+          targetType: 'USER',
+          targetId: page === 0 ? 'admin' : 'PO-1001',
+          details: page === 0 ? 'Page 1 log entry' : 'Page 2 log entry',
+          timestamp: '2026-12-16 08:57:14',
+        },
+      ],
+      number: page,
+      size,
+      totalElements: 86,
+      totalPages: 5,
+      first: page === 0,
+      last: page === 4,
+    }));
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-audit'));
+    await waitFor(() => {
+      expect(screen.getByTestId('audit-logs-page')).toBeInTheDocument();
+      expect(screen.getByText('Page 1 log entry')).toBeInTheDocument();
+    });
+
+    expect(pagedSpy).toHaveBeenCalledWith(0, 20);
+    expect(screen.getByTestId('audit-prev-page-btn')).toBeDisabled();
+    expect(screen.getByTestId('audit-next-page-btn')).not.toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('audit-next-page-btn'));
+    await waitFor(() => {
+      expect(pagedSpy).toHaveBeenCalledWith(1, 20);
+      expect(screen.getByText('Page 2 log entry')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('audit-prev-page-btn')).not.toBeDisabled();
+  });
+
+  it('Test 24: ReportsPage displays Gross Profit KPI cards, COGS charts, medicine profit table, missing-cost alert, and filters', async () => {
+    localStorage.setItem('pharmacy_token', 'fake-admin-token');
+    localStorage.setItem('pharmacy_user', JSON.stringify({
+      username: 'admin',
+      role: 'ADMIN',
+      fullName: 'Dr. Alice Morgan',
+      permissions: ['REPORTS_VIEW'],
+    }));
+
+    vi.spyOn(api, 'getAdminDashboard').mockResolvedValue({
+      totalActiveMedicines: 4,
+      totalSuppliers: 2,
+      totalAvailableStock: 300,
+      lowStockMedicines: [],
+      expiringWithin30Days: [],
+      todaySalesRevenue: 155,
+      todayInvoiceCount: 1,
+      stockValuation: 5000,
+      pendingApprovalsCount: 0,
+      recentPurchases: [],
+      recentInvoices: [],
+    });
+
+    const reportsSpy = vi.spyOn(api, 'getReports').mockResolvedValue({
+      totalNetSales: 1000.0,
+      totalCOGS: 600.0,
+      grossProfit: 400.0,
+      grossMarginPercentage: 40.0,
+      totalGstCollected: 120.0,
+      totalPurchaseSpend: 2500.0,
+      stockValuation: 4000.0,
+      missingCostRecordsCount: 1,
+      totalRevenue: 1120.0,
+      paidInvoicesCount: 2,
+      cancelledOrRefundedCount: 0,
+      cancelledOrRefundedTotal: 0,
+      totalAuditLogs: 10,
+      availableCategories: ['Analgesic', 'Antibiotic'],
+      availableMedicines: [
+        { id: 'M101', name: 'Paracetamol 500mg', category: 'Analgesic' },
+      ],
+      categoryProfit: [
+        { category: 'Analgesic', soldQuantity: 10, netSales: 1000, cogs: 600, grossProfit: 400, grossMarginPercentage: 40 },
+      ],
+      medicineProfit: [
+        { medicineId: 'M101', medicineName: 'Paracetamol 500mg', category: 'Analgesic', soldQuantity: 10, netSales: 1000, cogs: 600, grossProfit: 400, grossMarginPercentage: 40, costMissing: false },
+      ],
+      dailyProfit: [
+        { date: '2026-12-16', netSales: 1000, cogs: 600, grossProfit: 400, grossMarginPercentage: 40 },
+      ],
+      monthlyProfit: [
+        { month: '2026-12', netSales: 1000, cogs: 600, grossProfit: 400, grossMarginPercentage: 40 },
+      ],
+      categoryStock: { Analgesic: 150 },
+      categoryValuation: { Analgesic: 2325 },
+      paymentMethodBreakdown: { CASH: 1120 },
+      recentInvoices: [],
+      recentPurchases: [],
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByTestId('admin-dashboard')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('menu-item-reports'));
+    await waitFor(() => {
+      expect(screen.getByTestId('reports-page')).toBeInTheDocument();
+      expect(screen.getAllByText('Gross Profit').length).toBeGreaterThan(0);
+      expect(screen.getByText('Gross Margin %')).toBeInTheDocument();
+      expect(screen.getAllByText('Net Sales').length).toBeGreaterThan(0);
+      expect(screen.getByText('Cost of Goods Sold')).toBeInTheDocument();
+      expect(screen.getByTestId('missing-cost-warning')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-daily-profit')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-monthly-profit')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-medicine-profit')).toBeInTheDocument();
+      expect(screen.getByTestId('chart-category-profit')).toBeInTheDocument();
+      expect(screen.getByTestId('medicine-profit-table-card')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Filter by category'), { target: { value: 'Analgesic' } });
+    fireEvent.click(screen.getByTestId('apply-report-filters-btn'));
+    await waitFor(() => {
+      expect(reportsSpy).toHaveBeenCalledWith(expect.objectContaining({ category: 'Analgesic' }));
+    });
+  });
 });

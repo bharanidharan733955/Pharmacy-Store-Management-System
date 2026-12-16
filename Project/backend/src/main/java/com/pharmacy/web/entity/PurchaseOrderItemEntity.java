@@ -25,6 +25,8 @@ public class PurchaseOrderItemEntity {
 
     private Double expectedUnitCost;
 
+    private Double profitPercentage;
+
     @Column(nullable = false)
     private boolean received;
 
@@ -77,6 +79,14 @@ public class PurchaseOrderItemEntity {
 
     public Double getExpectedUnitCost() {
         return expectedUnitCost;
+    }
+
+    public Double getProfitPercentage() {
+        return profitPercentage;
+    }
+
+    public void setProfitPercentage(Double profitPercentage) {
+        this.profitPercentage = profitPercentage;
     }
 
     public boolean isReceived() {

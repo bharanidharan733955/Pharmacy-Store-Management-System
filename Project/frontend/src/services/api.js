@@ -99,7 +99,15 @@ export const api = {
   getAdminDashboard: () => request('/dashboard/admin', { method: 'GET' }),
   getPharmacistDashboard: (threshold = 20) => request(`/dashboard/pharmacist?threshold=${threshold}`, { method: 'GET' }),
   getCashierDashboard: () => request('/dashboard/cashier', { method: 'GET' }),
-  getReports: () => request('/dashboard/reports', { method: 'GET' }),
+  getReports: (filters = {}) => {
+    const params = new URLSearchParams();
+    if (filters?.startDate) params.set('startDate', filters.startDate);
+    if (filters?.endDate) params.set('endDate', filters.endDate);
+    if (filters?.category && filters.category !== 'ALL') params.set('category', filters.category);
+    if (filters?.medicineId && filters.medicineId !== 'ALL') params.set('medicineId', filters.medicineId);
+    const qs = params.toString();
+    return request(`/dashboard/reports${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  },
 
   // Medicines
   getMedicines: () => request('/medicines', { method: 'GET' }),
@@ -109,6 +117,8 @@ export const api = {
   updateMedicine: (id, data) => request(`/medicines/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deactivateMedicine: (id) => request(`/medicines/${id}/deactivate`, { method: 'PATCH' }),
   activateMedicine: (id) => request(`/medicines/${id}/activate`, { method: 'PATCH' }),
+  updateMedicineProfitPercentage: (id, profitPercentage) =>
+    request(`/medicines/${id}/profit-percentage?profitPercentage=${encodeURIComponent(profitPercentage)}`, { method: 'PATCH' }),
 
   // Suppliers
   getSuppliers: () => request('/suppliers', { method: 'GET' }),
@@ -150,6 +160,7 @@ export const api = {
   createCartInvoice: (data) => request('/invoices/cart', { method: 'POST', body: JSON.stringify(data) }),
   cancelInvoice: (id, reason = '') => request(`/invoices/${id}/cancel?reason=${encodeURIComponent(reason)}`, { method: 'POST' }),
   refundInvoice: (id, reason = '') => request(`/invoices/${id}/refund?reason=${encodeURIComponent(reason)}`, { method: 'POST' }),
+  partialRefundInvoice: (id, data) => request(`/invoices/${id}/partial-refund`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Staff & Audit Management (Admin Only)
   getStaff: () => request('/admin/staff', { method: 'GET' }),
@@ -158,4 +169,6 @@ export const api = {
   setStaffActive: (username, active) => request(`/admin/staff/${username}/status?active=${active}`, { method: 'PATCH' }),
   getStaffActivity: (username) => request(`/admin/staff/${username}/activity`, { method: 'GET' }),
   getAuditLogs: () => request('/admin/audit', { method: 'GET' }),
+  getAuditLogsPaged: (page = 0, size = 20) =>
+    request(`/admin/audit/paged?page=${page}&size=${size}`, { method: 'GET' }),
 };

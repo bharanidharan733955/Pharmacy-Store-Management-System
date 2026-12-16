@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { ShieldCheck, Search, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ShieldCheck, Search, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '../services/api';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { ErrorBanner } from '../components/common/ErrorBanner';
@@ -11,23 +11,48 @@ export function AuditLogsPage() {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalElements, setTotalElements] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async (targetPage = page, targetSize = pageSize) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.getAuditLogs();
-      setLogs(data || []);
+      let data;
+      try {
+        data = await api.getAuditLogsPaged(targetPage, targetSize);
+      } catch {
+        data = await api.getAuditLogs();
+      }
+
+      if (Array.isArray(data)) {
+        const total = data.length;
+        const pages = Math.max(1, Math.ceil(total / targetSize));
+        const safePage = Math.min(targetPage, pages - 1);
+        setLogs(data.slice(safePage * targetSize, (safePage + 1) * targetSize));
+        setTotalElements(total);
+        setTotalPages(pages);
+      } else if (data && Array.isArray(data.content)) {
+        setLogs(data.content);
+        setTotalElements(data.totalElements ?? data.content.length);
+        setTotalPages(Math.max(1, data.totalPages ?? 1));
+      } else {
+        setLogs([]);
+        setTotalElements(0);
+        setTotalPages(1);
+      }
     } catch (err) {
       setError(err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, pageSize]);
 
   useEffect(() => {
-    fetchLogs();
-  }, []);
+    fetchLogs(page, pageSize);
+  }, [page, pageSize, fetchLogs]);
 
   const filtered = logs.filter((log) => {
     const logRole = (log.role || log.performedRole || '').toUpperCase();
@@ -54,7 +79,7 @@ export function AuditLogsPage() {
           </p>
         </div>
         <button
-          onClick={fetchLogs}
+          onClick={() => fetchLogs(page, pageSize)}
           disabled={loading}
           className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl shadow-xs"
         >
@@ -63,7 +88,7 @@ export function AuditLogsPage() {
         </button>
       </div>
 
-      {error && <ErrorBanner title="Failed to Load Audit Logs" message={error.message} onRetry={fetchLogs} />}
+      {error && <ErrorBanner title="Failed to Load Audit Logs" message={error.message} onRetry={() => fetchLogs(page, pageSize)} />}
 
       <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -133,6 +158,54 @@ export function AuditLogsPage() {
             </table>
           </div>
         )}
+
+        <div
+          data-testid="audit-pagination"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs text-slate-600"
+        >
+          <div>
+            Showing page <span className="font-semibold text-slate-800">{page + 1}</span> of{' '}
+            <span className="font-semibold text-slate-800">{totalPages}</span> &bull;{' '}
+            <span className="font-semibold text-slate-800">{totalElements}</span> total records
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor="audit-page-size" className="text-slate-500">Rows:</label>
+            <select
+              id="audit-page-size"
+              aria-label="Audit logs per page"
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(0);
+              }}
+              className="px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-700 focus:outline-none"
+            >
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+            </select>
+            <button
+              type="button"
+              data-testid="audit-prev-page-btn"
+              disabled={loading || page <= 0}
+              onClick={() => setPage((p) => Math.max(0, p - 1))}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold rounded-lg"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              Previous
+            </button>
+            <button
+              type="button"
+              data-testid="audit-next-page-btn"
+              disabled={loading || page + 1 >= totalPages}
+              onClick={() => setPage((p) => p + 1)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold rounded-lg"
+            >
+              Next
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
