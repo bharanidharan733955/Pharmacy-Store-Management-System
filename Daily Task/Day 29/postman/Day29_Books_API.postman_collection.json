@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "Day 29 - Extended Books API (JSON/XML, PATCH, Nested Authors)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Get Books (JSON)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "http://localhost:8088/api/books"
+      }
+    },
+    {
+      "name": "2. Get Book #1 (XML)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/xml" }],
+        "url": "http://localhost:8088/api/books/1"
+      }
+    },
+    {
+      "name": "3. Partial Update Book (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"available\": true,\n  \"publishedYear\": 2024\n}"
+        },
+        "url": "http://localhost:8088/api/books/5"
+      }
+    },
+    {
+      "name": "4. Nested - Get Author #2 Books (JSON)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/json" }],
+        "url": "http://localhost:8088/api/authors/2/books"
+      }
+    },
+    {
+      "name": "5. Nested - Get Author #2 Books (XML)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Accept", "value": "application/xml" }],
+        "url": "http://localhost:8088/api/authors/2/books"
+      }
+    },
+    {
+      "name": "6. Nested - Create Book for Author #3",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Accept", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Spring Security Essentials\",\n  \"isbn\": \"978-0000000099\",\n  \"category\": \"Security\",\n  \"publishedYear\": 2025,\n  \"available\": true\n}"
+        },
+        "url": "http://localhost:8088/api/authors/3/books"
+      }
+    }
+  ]
+}
