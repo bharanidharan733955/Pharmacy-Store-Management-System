@@ -1,0 +1,741 @@
+{
+  "openapi" : "3.0.1",
+  "info" : {
+    "title" : "Books & Authors REST API",
+    "description" : "Day 31 Books API with JSON/XML content negotiation, PATCH partial updates, nested /authors/{id}/books, custom @ValidIsbn validation, and RFC 7807 ProblemDetail error responses.",
+    "contact" : {
+      "name" : "Library API Team",
+      "email" : "api@library.local"
+    },
+    "license" : {
+      "name" : "MIT",
+      "url" : "https://opensource.org/licenses/MIT"
+    },
+    "version" : "1.0.0"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8090",
+    "description" : "Local Development Server"
+  } ],
+  "tags" : [ {
+    "name" : "Authors",
+    "description" : "Author profiles and nested /authors/{id}/books endpoints"
+  }, {
+    "name" : "Books",
+    "description" : "CRUD operations, search, content negotiation (JSON/XML), and validation for books"
+  } ],
+  "paths" : {
+    "/api/books/{id}" : {
+      "get" : {
+        "tags" : [ "Books" ],
+        "summary" : "Get a book by ID",
+        "operationId" : "getBookById",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Book found",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Book not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                },
+                "example" : {
+                  "title" : "Resource Not Found",
+                  "status" : 404,
+                  "detail" : "Book not found with id: 999",
+                  "instance" : "/api/books/999"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "Books" ],
+        "summary" : "Replace an existing book",
+        "operationId" : "updateBook",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Book not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "Book updated",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "Books" ],
+        "summary" : "Delete a book",
+        "operationId" : "deleteBook",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "404" : {
+            "description" : "Book not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "Book deleted"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "Books" ],
+        "summary" : "Partially update a book",
+        "description" : "Only non-null fields are updated. Optional ISBN is validated via @ValidIsbn.",
+        "operationId" : "patchBook",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatchBookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Book not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "Book partially updated",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/books" : {
+      "get" : {
+        "tags" : [ "Books" ],
+        "summary" : "List or search books",
+        "description" : "Supports optional filtering by title, author, category, and availability. Returns JSON or XML based on the Accept header.",
+        "operationId" : "getBooks",
+        "parameters" : [ {
+          "name" : "title",
+          "in" : "query",
+          "description" : "Case-insensitive title substring",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "Java"
+        }, {
+          "name" : "author",
+          "in" : "query",
+          "description" : "Case-insensitive author substring",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "Author Two"
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "description" : "Exact category match",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "Java"
+        }, {
+          "name" : "available",
+          "in" : "query",
+          "description" : "Filter by availability",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          },
+          "example" : true
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Books retrieved successfully",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Book"
+                  }
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Book"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Books" ],
+        "summary" : "Create a new book",
+        "description" : "Validates ISBN-10/ISBN-13 via @ValidIsbn and returns 201 Created with a Location header.",
+        "operationId" : "createBook",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Book created with Location header",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed (ProblemDetail with field errors)",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                },
+                "example" : {
+                  "title" : "Validation Failed",
+                  "status" : 400,
+                  "detail" : "Validation failed for one or more fields.",
+                  "errors" : [ {
+                    "field" : "isbn",
+                    "rejectedValue" : "12345",
+                    "message" : "Invalid ISBN: must be a valid ISBN-10 or ISBN-13 with matching check digit"
+                  } ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authors/{id}/books" : {
+      "get" : {
+        "tags" : [ "Authors" ],
+        "summary" : "List books by author ID",
+        "operationId" : "getBooksByAuthor",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "404" : {
+            "description" : "Author not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "Books for author retrieved",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Book"
+                  }
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Book"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "Authors" ],
+        "summary" : "Create a book under an author",
+        "operationId" : "addBookForAuthor",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BookRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "404" : {
+            "description" : "Author not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Validation failed",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "201" : {
+            "description" : "Book created under author",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Book"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authors" : {
+      "get" : {
+        "tags" : [ "Authors" ],
+        "summary" : "List all authors",
+        "operationId" : "getAllAuthors",
+        "responses" : {
+          "200" : {
+            "description" : "Authors retrieved successfully",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Author"
+                  }
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Author"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/authors/{id}" : {
+      "get" : {
+        "tags" : [ "Authors" ],
+        "summary" : "Get author by ID",
+        "operationId" : "getAuthorById",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "404" : {
+            "description" : "Author not found",
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "200" : {
+            "description" : "Author found",
+            "content" : {
+              "application/xml" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Author"
+                }
+              },
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Author"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "BookRequest" : {
+        "required" : [ "category", "isbn", "publishedYear", "title" ],
+        "type" : "object",
+        "properties" : {
+          "authorId" : {
+            "type" : "integer",
+            "description" : "Optional existing author ID",
+            "format" : "int64",
+            "example" : 1
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Book title (2-200 chars)",
+            "example" : "Software Craftsmanship"
+          },
+          "author" : {
+            "maxLength" : 120,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Author name if authorId is omitted",
+            "example" : "Author One"
+          },
+          "isbn" : {
+            "type" : "string",
+            "description" : "Valid ISBN-10 or ISBN-13 with matching check digit",
+            "example" : "978-0-306-40615-7"
+          },
+          "category" : {
+            "maxLength" : 80,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Book category",
+            "example" : "Software Engineering"
+          },
+          "publishedYear" : {
+            "maximum" : 2100,
+            "minimum" : 1450,
+            "type" : "integer",
+            "description" : "Year published (1450-2100)",
+            "format" : "int32",
+            "example" : 2024
+          },
+          "available" : {
+            "type" : "boolean",
+            "description" : "Whether the book is available",
+            "example" : true
+          }
+        },
+        "description" : "Request payload for creating (POST) or replacing (PUT) a book"
+      },
+      "ProblemDetail" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "instance" : {
+            "type" : "string",
+            "format" : "uri"
+          },
+          "properties" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "object"
+            }
+          }
+        }
+      },
+      "Book" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "description" : "Unique book ID",
+            "format" : "int64",
+            "example" : 1
+          },
+          "authorId" : {
+            "type" : "integer",
+            "description" : "Linked author ID",
+            "format" : "int64",
+            "example" : 1
+          },
+          "title" : {
+            "type" : "string",
+            "description" : "Title of the book",
+            "example" : "Clean Code Handbook"
+          },
+          "author" : {
+            "type" : "string",
+            "description" : "Author display name",
+            "example" : "Author One"
+          },
+          "isbn" : {
+            "type" : "string",
+            "description" : "Validated ISBN-10 or ISBN-13",
+            "example" : "978-0-306-40615-7"
+          },
+          "category" : {
+            "type" : "string",
+            "description" : "Book category/genre",
+            "example" : "Software Engineering"
+          },
+          "publishedYear" : {
+            "type" : "integer",
+            "description" : "Year of publication",
+            "format" : "int32",
+            "example" : 2019
+          },
+          "available" : {
+            "type" : "boolean",
+            "description" : "Availability flag",
+            "example" : true
+          }
+        },
+        "description" : "Book resource returned by the API"
+      },
+      "PatchBookRequest" : {
+        "type" : "object",
+        "properties" : {
+          "authorId" : {
+            "type" : "integer",
+            "description" : "Updated author ID",
+            "format" : "int64",
+            "example" : 2
+          },
+          "title" : {
+            "maxLength" : 200,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Updated title",
+            "example" : "Clean Code Revised"
+          },
+          "author" : {
+            "maxLength" : 120,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Updated author name",
+            "example" : "Author Two"
+          },
+          "isbn" : {
+            "type" : "string",
+            "description" : "Updated ISBN-10 or ISBN-13",
+            "example" : "0-306-40615-2"
+          },
+          "category" : {
+            "maxLength" : 80,
+            "minLength" : 2,
+            "type" : "string",
+            "description" : "Updated category",
+            "example" : "Java"
+          },
+          "publishedYear" : {
+            "maximum" : 2100,
+            "minimum" : 1450,
+            "type" : "integer",
+            "description" : "Updated publication year",
+            "format" : "int32",
+            "example" : 2025
+          },
+          "available" : {
+            "type" : "boolean",
+            "description" : "Updated availability",
+            "example" : false
+          }
+        },
+        "description" : "Partial update payload for PATCH /api/books/{id}; omit fields you do not want to change"
+      },
+      "Author" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "description" : "Unique author ID",
+            "format" : "int64",
+            "example" : 1
+          },
+          "name" : {
+            "type" : "string",
+            "description" : "Full name of the author",
+            "example" : "Author One"
+          },
+          "bio" : {
+            "type" : "string",
+            "description" : "Short biography",
+            "example" : "Software craftsmanship specialist"
+          }
+        },
+        "description" : "Author profile"
+      }
+    }
+  }
+}
