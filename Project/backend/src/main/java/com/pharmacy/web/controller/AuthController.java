@@ -5,6 +5,8 @@ import com.pharmacy.web.dto.AuthResponse;
 import com.pharmacy.web.security.JwtTokenProvider;
 import com.pharmacy.web.service.PharmacyWebService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     private final PharmacyWebService pharmacyWebService;
     private final JwtTokenProvider jwtTokenProvider;
@@ -27,10 +31,13 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
         PharmacyWebService.UserAccount account = pharmacyWebService.authenticate(request.getUsername(), request.getPassword());
         if (account == null) {
+            // Structured security log: never log password, tokens, or sensitive PII
+            log.warn("event=auth_login_failed username={}", request.getUsername());
             throw new BadCredentialsException("Invalid username or password.");
         }
 
         String token = jwtTokenProvider.generateToken(account.getUsername(), account.getRole(), account.getFullName());
+        log.info("event=auth_login_success username={} role={}", account.getUsername(), account.getRole());
         AuthResponse response = new AuthResponse(
                 token,
                 account.getUsername(),
